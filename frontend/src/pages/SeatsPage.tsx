@@ -9,7 +9,7 @@ import { ApiError } from '../api/client'
 import { bookingApi, catalogApi } from '../api/endpoints'
 import type { SeatView } from '../api/types'
 import { useAuth } from '../auth/useAuth'
-import { AgeBadge, FormatBadge, LanguageLine, Poster, PurchaseSteps } from '../components/bits'
+import { AgeBadge, Backdrop, FormatBadge, LanguageLine, Poster, PurchaseSteps } from '../components/bits'
 import { ErrorState, PageLoader } from '../components/PageState'
 import { SeatMapView } from '../components/SeatMapView'
 import { useLang } from '../i18n/useLang'
@@ -117,7 +117,7 @@ export function SeatsPage() {
     <Stack gap={28} style={{ '--film': s.movie.accentColor ?? undefined } as CSSProperties}>
       {/* same film light as the film page, it also falls on the hall below */}
       <section className="movie-hero">
-        {s.movie.posterUrl && <img className="hero-backdrop" src={s.movie.posterUrl} alt="" aria-hidden="true" />}
+        {s.movie.posterUrl && <Backdrop className="hero-backdrop" src={s.movie.posterUrl} />}
         <Group justify="space-between" align="center" gap="md">
           <Anchor component={Link} to={`/movies/${s.movie.id}?date=${toYmd(s.startsAt)}`} size="sm" c="dark.1" fw={600}>
             <Group gap={6}><IconArrowLeft size={16} />{s.movie.title}</Group>

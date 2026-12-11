@@ -12,7 +12,7 @@ import { Link } from 'react-router'
 import { bookingApi, profileApi } from '../api/endpoints'
 import type { Booking } from '../api/types'
 import { useAuth } from '../auth/useAuth'
-import { Poster, PosterRail } from '../components/bits'
+import { Backdrop, Poster, PosterRail } from '../components/bits'
 import { LANGUAGE_NAMES, LANGUAGES } from '../i18n'
 import type { Lang } from '../i18n'
 import { useLang } from '../i18n/useLang'
@@ -99,7 +99,7 @@ function NextShow({ booking: b, later, now }: { booking: Booking; later: Booking
 
   return (
     <section className="billboard" style={{ '--film': m.accentColor ?? undefined } as CSSProperties}>
-      {m.posterUrl && <img className="backdrop" data-active src={m.posterUrl} alt="" aria-hidden="true" />}
+      {m.posterUrl && <Backdrop className="backdrop" src={m.posterUrl} />}
       <Group align="flex-end" justify="space-between" wrap="nowrap" gap={28} p={{ base: 20, sm: 28 }}>
         <Group align="flex-end" wrap="nowrap" gap={28} style={{ minWidth: 0 }}>
           <Box w={{ base: 96, sm: 132 }} className="showcase-poster" style={{ flexShrink: 0 }}>

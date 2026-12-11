@@ -1,21 +1,22 @@
 import { Anchor, Box, Button, Grid, Group, Select, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { IconArrowLeft, IconArrowRight, IconMapPin, IconPlayerPlay, IconTicket } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { catalogApi } from '../api/endpoints'
-import type { MovieDetails, MovieLanguage } from '../api/types'
-import { AgeBadge, DayPicker, FormatBadge, ImdbRating, LanguageLine, Poster, PosterRail } from '../components/bits'
+import type { MovieCard, MovieDetails, MovieLanguage } from '../api/types'
+import { AgeBadge, Backdrop, DayPicker, FormatBadge, ImdbRating, LanguageLine, Poster, PosterRail } from '../components/bits'
 import { EmptyState, ErrorState, PageLoader } from '../components/PageState'
 import { useLang } from '../i18n/useLang'
 import { tallinnToday, useFormat } from '../utils/format'
 import { useAmbient } from '../utils/useAmbient'
 import { NotFoundPage } from './NotFoundPage'
 import { usePageMeta } from '../utils/usePageMeta'
+import { usePrefetchFilm } from '../utils/usePrefetchFilm'
 
 export function MoviePage() {
   const { t } = useTranslation()
@@ -28,15 +29,19 @@ export function MoviePage() {
 
   const movie = useQuery({ queryKey: ['movie', id, lang], queryFn: () => catalogApi.movie(id) })
   const cinemas = useQuery({ queryKey: ['cinemas'], queryFn: catalogApi.cinemas, staleTime: Infinity })
+  // switching day or cinema keeps the old showtimes up (faded) until the new ones arrive.
+  // only for the same film though, another film's times must never stand in
   const days = useQuery({
     queryKey: ['movie-days', id, cinemaId],
     queryFn: () => catalogApi.movieDays(id, cinemaId),
     enabled: movie.isSuccess,
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
   })
   const schedule = useQuery({
     queryKey: ['movie-screenings', id, date, cinemaId],
     queryFn: () => catalogApi.movieScreenings(id, date, cinemaId),
     enabled: movie.isSuccess,
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
   })
   useAmbient(movie.data?.accentColor)
   usePageMeta(movie.data?.title, movie.data?.description)
@@ -84,44 +89,46 @@ export function MoviePage() {
         <DayPicker value={date} onChange={(d) => setParam('date', d)} counts={counts} />
 
         {schedule.isError && <ErrorState error={schedule.error} onRetry={() => schedule.refetch()} />}
-        {schedule.isPending ? <PageLoader /> : schedule.data?.length === 0 ? (
-          <EmptyState title={t('movie.noScreenings')}>
-            {nextDay && (
-              <Button variant="default" rightSection={<IconArrowRight size={16} />} onClick={() => setParam('date', nextDay)}>
-                {f.plainDate(nextDay)}
-              </Button>
-            )}
-          </EmptyState>
-        ) : (
-          <Stack gap="sm" mt={4}>
-            {schedule.data?.map(({ cinema, screenings }) => (
-              <div key={cinema.id} className="cinema-row">
-                <Stack gap={4}>
-                  <Text fw={700} fz={17}>{cinema.name}</Text>
-                  <Group gap={5} c="dark.2" wrap="nowrap">
-                    <IconMapPin size={14} style={{ flexShrink: 0 }} />
-                    <Text size="sm">{cinema.address}</Text>
-                  </Group>
-                </Stack>
-                <div className="showtime-row">
-                  {screenings.map((s) => (
-                    <Link key={s.id} to={`/screenings/${s.id}`} className="showtime">
-                      <Group justify="space-between" gap={4} wrap="nowrap">
-                        <Text fw={800} fz={20} className="num">{f.time(s.startsAt)}</Text>
-                        <FormatBadge format={s.format} />
-                      </Group>
-                      <Text size="xs" c="dark.1">{t('movie.hall')} {s.hallName}</Text>
-                      <LanguageLine language={s.language} subtitles={s.subtitles} />
-                      <Text size="xs" c="dark.0" fw={600} mt={4} className="num">
-                        {t('movie.from', { price: f.money(s.basePriceCents) })}
-                      </Text>
-                    </Link>
-                  ))}
+        <div data-stale={schedule.isPlaceholderData || undefined}>
+          {schedule.isPending ? <PageLoader /> : schedule.data?.length === 0 ? (
+            <EmptyState title={t('movie.noScreenings')}>
+              {nextDay && (
+                <Button variant="default" rightSection={<IconArrowRight size={16} />} onClick={() => setParam('date', nextDay)}>
+                  {f.plainDate(nextDay)}
+                </Button>
+              )}
+            </EmptyState>
+          ) : (
+            <Stack gap="sm" mt={4}>
+              {schedule.data?.map(({ cinema, screenings }) => (
+                <div key={cinema.id} className="cinema-row">
+                  <Stack gap={4}>
+                    <Text fw={700} fz={17}>{cinema.name}</Text>
+                    <Group gap={5} c="dark.2" wrap="nowrap">
+                      <IconMapPin size={14} style={{ flexShrink: 0 }} />
+                      <Text size="sm">{cinema.address}</Text>
+                    </Group>
+                  </Stack>
+                  <div className="showtime-row">
+                    {screenings.map((s) => (
+                      <Link key={s.id} to={`/screenings/${s.id}`} className="showtime">
+                        <Group justify="space-between" gap={4} wrap="nowrap">
+                          <Text fw={800} fz={20} className="num">{f.time(s.startsAt)}</Text>
+                          <FormatBadge format={s.format} />
+                        </Group>
+                        <Text size="xs" c="dark.1">{t('movie.hall')} {s.hallName}</Text>
+                        <LanguageLine language={s.language} subtitles={s.subtitles} />
+                        <Text size="xs" c="dark.0" fw={600} mt={4} className="num">
+                          {t('movie.from', { price: f.money(s.basePriceCents) })}
+                        </Text>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </Stack>
-        )}
+              ))}
+            </Stack>
+          )}
+        </div>
       </Stack>
 
       <MoreFilms current={m} date={date} />
@@ -142,7 +149,7 @@ function MovieHero({ movie: m, date }: { movie: MovieDetails; date: string }) {
 
   return (
     <section className="movie-hero" style={{ '--film': m.accentColor ?? undefined } as CSSProperties}>
-      {m.posterUrl && <img className="hero-backdrop" src={m.posterUrl} alt="" aria-hidden="true" />}
+      {m.posterUrl && <Backdrop className="hero-backdrop" src={m.posterUrl} />}
 
       <Anchor component={Link} to={`/?date=${date}`} size="sm" c="dark.1" fw={600}>
         <Group gap={6}><IconArrowLeft size={16} />{t('nav.home')}</Group>
@@ -189,11 +196,11 @@ function MovieHero({ movie: m, date }: { movie: MovieDetails; date: string }) {
 // other films that day, ones sharing a genre with this one go first
 function MoreFilms({ current, date }: { current: MovieDetails; date: string }) {
   const { t } = useTranslation()
-  const f = useFormat()
   const lang = useLang()
   const list = useQuery({
     queryKey: ['movies', lang, date, null, null, null, null, ''],
     queryFn: () => catalogApi.movies({ date }),
+    placeholderData: keepPreviousData,
   })
   const shared = (genres: string[]) => genres.filter((g) => current.genres.includes(g as never)).length
   const others = (list.data ?? []).filter((m) => m.id !== current.id)
@@ -203,17 +210,23 @@ function MoreFilms({ current, date }: { current: MovieDetails; date: string }) {
 
   return (
     <PosterRail heading={<Title order={2} fz={28}>{t('movie.more')}</Title>}>
-      {others.map((m) => (
-        <Link key={m.id} to={`/movies/${m.id}?date=${date}`} className="rail-item">
-          <div className="poster-link"><Poster url={m.posterUrl} title={m.title} radius={10} /></div>
-          <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{m.title}</Text>
-          <Group gap={8} wrap="nowrap" mt={4}>
-            {m.imdbRating != null && <ImdbRating value={m.imdbRating} />}
-            <Text size="xs" c="dark.2">{f.duration(m.durationMin)}</Text>
-          </Group>
-        </Link>
-      ))}
+      {others.map((m) => <MoreFilm key={m.id} movie={m} date={date} />)}
     </PosterRail>
+  )
+}
+
+function MoreFilm({ movie: m, date }: { movie: MovieCard; date: string }) {
+  const f = useFormat()
+  const prefetch = usePrefetchFilm(m.id, date)
+  return (
+    <Link to={`/movies/${m.id}?date=${date}`} className="rail-item" {...prefetch}>
+      <div className="poster-link"><Poster url={m.posterUrl} title={m.title} radius={10} /></div>
+      <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{m.title}</Text>
+      <Group gap={8} wrap="nowrap" mt={4}>
+        {m.imdbRating != null && <ImdbRating value={m.imdbRating} />}
+        <Text size="xs" c="dark.2">{f.duration(m.durationMin)}</Text>
+      </Group>
+    </Link>
   )
 }
 

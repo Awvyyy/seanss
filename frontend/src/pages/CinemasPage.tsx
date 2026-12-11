@@ -12,6 +12,7 @@ import { useLang } from '../i18n/useLang'
 import { addDays, tallinnToday } from '../utils/format'
 import { useNow } from '../utils/useNow'
 import { usePageMeta } from '../utils/usePageMeta'
+import { usePrefetchFilm } from '../utils/usePrefetchFilm'
 
 // every cinema as a plain section: who and where on the left, what is still on today on the right.
 // the posters and times are the picture, no decoration on top
@@ -119,23 +120,28 @@ function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: Use
                 {t('common.tomorrow')}<Text span c="dark.2" fw={400} inherit> · {t('cinemas.todayOver')}</Text>
               </Text>
             ) : <Text fw={650} c="dark.1">{t('cinemas.today')}</Text>}>
-              {films.map(({ movie, next }) => (
-                <div key={movie.id} className="rail-item">
-                  <Link to={`/movies/${movie.id}?date=${day}&cinema=${id}`} className="poster-link" aria-label={movie.title}>
-                    <Poster url={movie.posterUrl} title={movie.title} radius={10} />
-                  </Link>
-                  <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{movie.title}</Text>
-                  <Group gap={6} mt={8}>
-                    {next.slice(0, 3).map((s) => (
-                      <TimeButton key={s.screeningId} to={`/screenings/${s.screeningId}`} iso={s.startsAt} format={s.format} />
-                    ))}
-                  </Group>
-                </div>
-              ))}
+              {films.map(({ movie, next }) => <RailFilm key={movie.id} movie={movie} next={next} day={day} cinemaId={id} />)}
             </PosterRail>
           )}
         </Grid.Col>
       </Grid>
     </section>
+  )
+}
+
+function RailFilm({ movie, next, day, cinemaId }: { movie: MovieCard; next: MovieCard['showtimes']; day: string; cinemaId: string }) {
+  const prefetch = usePrefetchFilm(movie.id, day, cinemaId)
+  return (
+    <div className="rail-item">
+      <Link to={`/movies/${movie.id}?date=${day}&cinema=${cinemaId}`} className="poster-link" aria-label={movie.title} {...prefetch}>
+        <Poster url={movie.posterUrl} title={movie.title} radius={10} />
+      </Link>
+      <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{movie.title}</Text>
+      <Group gap={6} mt={8}>
+        {next.slice(0, 3).map((s) => (
+          <TimeButton key={s.screeningId} to={`/screenings/${s.screeningId}`} iso={s.startsAt} format={s.format} />
+        ))}
+      </Group>
+    </div>
   )
 }

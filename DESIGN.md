@@ -40,6 +40,8 @@ Dark cinema site, the category standard played straight (craft bar: Apollo Kino,
 - Page titles: `Page · Seanss`, home `Seanss · Every screening in Tallinn cinemas` in the current language. The share image (`public/og-image.png`, 1200×630, source in `frontend/scripts`) is the wordmark, the Estonian tagline and a corner of a hall with two red seats.
 - Auth pages: dimmed rotated wall of posters behind the form.
 
+- Loading: nothing on screen drops out while new data comes in. The billboard fetches every slide's description up front and keeps the lit backdrop until the next picture is in; on a cold load it is a skeleton of its own size. Switching a day or filter keeps the old content up, faded to 0.55 after 150ms, until the new one lands. Posters shimmer until loaded, hero backdrops fade in only once their picture is there. Resting on a film link for 120ms prefetches its page.
+
 ## Rules
 - One accent; no glow, gradient text or side stripes. Shadows are neutral black with an offset, never in the film color (the film light lives in backdrops and washes, not in shadows).
 - Headings never skip a level (h1 → h2 → h3); smaller visual size goes through `fz`, not a deeper level.

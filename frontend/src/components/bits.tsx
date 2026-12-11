@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { BookingStatus, ScreeningFormat } from '../api/types'
 import { addDays, formatLanguages, localeOf, tallinnToday, useFormat } from '../utils/format'
+import { useImageReady } from '../utils/useImageReady'
 
 const AGE_COLORS: Record<string, string> = {
   PERE: 'teal', L: 'teal', 'MS-6': 'teal', 'MS-12': 'blue', 'K-12': 'gold', 'K-14': 'orange', 'K-16': 'red', 'K-18': 'red',
@@ -56,8 +57,11 @@ export function LanguageLine({ language, subtitles }: { language: string; subtit
   )
 }
 
-export function Poster({ url, title, radius = 10, className }: { url: string | null; title: string; radius?: number; className?: string }) {
+export function Poster({ url, title, radius = 10, className, eager }: {
+  url: string | null; title: string; radius?: number; className?: string; eager?: boolean
+}) {
   const [broken, setBroken] = useState(false)
+  const image = useImageReady(url)
   if (!url || broken) {
     return (
       <Box className={`poster ${className ?? ''}`} style={{
@@ -71,8 +75,18 @@ export function Poster({ url, title, radius = 10, className }: { url: string | n
       </Box>
     )
   }
-  return <img className={`poster ${className ?? ''}`} style={{ borderRadius: radius }} src={url} alt={title} loading="lazy"
-    onError={() => setBroken(true)} />
+  // the empty frame shimmers until the picture is in (.poster[data-loading] in index.css)
+  return <img ref={image.ref} className={`poster ${className ?? ''}`} style={{ borderRadius: radius }} src={url} alt={title}
+    loading={eager ? 'eager' : 'lazy'} data-loading={image.ready ? undefined : true}
+    onLoad={image.onLoad} onError={() => setBroken(true)} />
+}
+
+// a blurred poster behind a hero. it only shows once the picture is in, so the fade runs on the picture
+// and not on an empty box that then pops
+export function Backdrop({ src, className }: { src: string; className: string }) {
+  const image = useImageReady(src)
+  return <img ref={image.ref} className={className} src={src} alt="" aria-hidden="true"
+    data-ready={image.ready || undefined} onLoad={image.onLoad} />
 }
 
 // sideways strip of posters. touch just swipes, mouse people get arrows next to the heading

@@ -10,11 +10,12 @@ import { catalogApi } from '../api/endpoints'
 import { GENRES } from '../api/types'
 import type { Genre, MovieCard, ScreeningFormat } from '../api/types'
 import { AgeBadge, DayPicker, ImdbRating, Poster, TimeButton } from '../components/bits'
-import { Showcase } from '../components/Showcase'
+import { Showcase, ShowcaseSkeleton } from '../components/Showcase'
 import { EmptyState, ErrorState } from '../components/PageState'
 import { useLang } from '../i18n/useLang'
 import { addDays, shortCinema, tallinnToday, useFormat } from '../utils/format'
 import { usePageMeta } from '../utils/usePageMeta'
+import { usePrefetchFilm } from '../utils/usePrefetchFilm'
 
 export function HomePage() {
   const { t } = useTranslation()
@@ -61,10 +62,12 @@ export function HomePage() {
     placeholderData: keepPreviousData,
   })
   // the billboard always shows the whole day, filters only narrow the grid below it.
-  // with no filters this is the exact same query as above, react-query shares it
+  // with no filters this is the exact same query as above, react-query shares it.
+  // switching days keeps the old billboard up (faded) until the new one is ready, it never drops out
   const daily = useQuery({
     queryKey: ['movies', lang, date, null, null, null, null, ''],
     queryFn: () => catalogApi.movies({ date }),
+    placeholderData: keepPreviousData,
   })
 
   const pickDay = (d: string) => update('date', d === defaultDate ? null : d)
@@ -77,11 +80,15 @@ export function HomePage() {
   const featured = [...(daily.data ?? [])].filter((m) => m.posterUrl)
     .sort((a, b) => b.screeningCount - a.screeningCount || (b.imdbRating ?? 0) - (a.imdbRating ?? 0)).slice(0, 5)
     .sort((a, b) => (b.imdbRating ?? 0) - (a.imdbRating ?? 0))
+  const billboardLoading = daily.isPending || (daily.isPlaceholderData && featured.length === 0)
   const dayIsOver = !loading && !hasFilters && list.length === 0 && date === today
 
   return (
     <Stack gap={40}>
-      {featured.length > 0 && <Showcase key={date} movies={featured} date={date} />}
+      {/* keyed by the films, so a new lineup starts from its first slide but the same one just stays put */}
+      {billboardLoading ? <ShowcaseSkeleton /> : featured.length > 0 && (
+        <Showcase key={featured.map((m) => m.id).join()} movies={featured} date={date} stale={daily.isPlaceholderData} />
+      )}
 
       <Stack gap="md">
         <Group justify="space-between" align="flex-end" gap="xs">
@@ -142,9 +149,11 @@ export function HomePage() {
           <Button onClick={() => pickDay(tomorrow)}>{t('home.seeTomorrow')}</Button>
         </EmptyState>
       ) : list.length > 0 ? (
-        <MovieGrid>
-          {list.map((m) => <MovieTile key={m.id} movie={m} date={date} showPlace={!cinemaId} />)}
-        </MovieGrid>
+        <div data-stale={movies.isPlaceholderData || undefined}>
+          <MovieGrid>
+            {list.map((m) => <MovieTile key={m.id} movie={m} date={date} showPlace={!cinemaId} />)}
+          </MovieGrid>
+        </div>
       ) : (
         !movies.isError && (
           <EmptyState title={t('home.empty')}>
@@ -170,9 +179,10 @@ function MovieTile({ movie, date, showPlace }: { movie: MovieCard; date: string;
   const f = useFormat()
   const link = `/movies/${movie.id}?date=${date}`
   const extra = movie.screeningCount - movie.showtimes.length
+  const prefetch = usePrefetchFilm(movie.id, date)
 
   return (
-    <article className="movie-card">
+    <article className="movie-card" {...prefetch}>
       <Link to={link} className="poster-link" aria-label={movie.title}>
         <Poster url={movie.posterUrl} title={movie.title} radius={0} />
       </Link>

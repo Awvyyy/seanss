@@ -76,6 +76,22 @@ a {
   background: var(--raised);
 }
 
+/* a poster still on its way: a slow sheen across the empty frame instead of a dead box */
+.poster[data-loading] {
+  background: linear-gradient(100deg, var(--raised) 35%, var(--raised-2) 50%, var(--raised) 65%) 0 0 / 300% 100%;
+  animation: sheen 1.6s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
 .title-xl {
   font-weight: 800;
   letter-spacing: -0.025em;
@@ -201,7 +217,8 @@ a {
   transition: opacity 900ms ease, transform 1600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.billboard .backdrop[data-active] {
+.billboard .backdrop[data-active],
+.billboard .backdrop[data-ready] {
   opacity: 0.95;
   transform: scale(1);
 }
@@ -503,9 +520,14 @@ a {
   object-fit: cover;
   object-position: center 25%;
   filter: blur(60px) saturate(1.5);
-  opacity: 0.6;
+  opacity: 0;
   transform: translateX(-50%) scale(1.15);
-  animation: hero-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* fades in when the picture is actually there (Backdrop in bits.tsx), not on mount */
+.movie-hero .hero-backdrop[data-ready] {
+  opacity: 0.6;
 }
 
 .movie-hero::after {
@@ -517,12 +539,6 @@ a {
    making the next sections positioned too puts them back on top, in page order */
 .movie-hero ~ * {
   position: relative;
-}
-
-@keyframes hero-in {
-  from {
-    opacity: 0;
-  }
 }
 
 .movie-hero .credits {
@@ -1099,4 +1115,12 @@ a {
   .door-result:not([data-tone='idle']) {
     animation: none;
   }
+}
+
+/* stays on screen while the next day or filter loads, a bit faded and not clickable. the delay keeps
+   quick answers from blinking. last in the file so it wins over the transitions of what it sits on */
+[data-stale] {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 200ms ease 150ms;
 }
