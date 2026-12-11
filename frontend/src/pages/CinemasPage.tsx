@@ -1,0 +1,121 @@
+import { Anchor, Button, Grid, Group, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { IconArrowRight, IconMapPin, IconRoute } from '@tabler/icons-react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { catalogApi } from '../api/endpoints'
+import type { CinemaOverview, MovieCard } from '../api/types'
+import { Poster, PosterRail, TimeButton } from '../components/bits'
+import { ErrorState, PageLoader } from '../components/PageState'
+import { useLang } from '../i18n/useLang'
+import { addDays, tallinnToday } from '../utils/format'
+import { useNow } from '../utils/useNow'
+import { usePageMeta } from '../utils/usePageMeta'
+
+// every cinema as a plain section: who and where on the left, what is still on today on the right.
+// the posters and times are the picture, no decoration on top
+export function CinemasPage() {
+  const { t } = useTranslation()
+  usePageMeta(t('cinemas.title'))
+  const lang = useLang()
+  const today = tallinnToday()
+  const cinemas = useQuery({ queryKey: ['cinemas'], queryFn: catalogApi.cinemas, staleTime: Infinity })
+  // same key shape as the home page with a cinema filter, so jumping between them is instant
+  const lineups = useQueries({
+    queries: (cinemas.data ?? []).map((c) => ({
+      queryKey: ['movies', lang, today, String(c.id), null, null, null, ''],
+      queryFn: () => catalogApi.movies({ date: today, cinemaId: String(c.id) }),
+    })),
+  })
+
+  if (cinemas.isPending) return <PageLoader />
+  if (cinemas.isError) return <ErrorState error={cinemas.error} onRetry={() => cinemas.refetch()} />
+
+  return (
+    <Stack gap={16}>
+      <Stack gap={6}>
+        <Title order={1} className="title-xl" fz={{ base: 34, sm: 46 }}>{t('cinemas.title')}</Title>
+        <Text c="dark.2">{t('cinemas.subtitle')}</Text>
+      </Stack>
+      <div>
+        {cinemas.data.map((c, i) => <CinemaSection key={c.id} cinema={c} lineup={lineups[i]} />)}
+      </div>
+    </Stack>
+  )
+}
+
+function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: UseQueryResult<MovieCard[]> | undefined }) {
+  const { t } = useTranslation()
+  const now = useNow(60_000)
+  const id = String(cinema.id)
+  const today = tallinnToday()
+  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cinema.address)}`
+  // films with a screening still ahead today, the one starting soonest first
+  const films = (lineup?.data ?? [])
+    .map((movie) => ({ movie, next: movie.showtimes.filter((s) => new Date(s.startsAt).getTime() > now) }))
+    .filter((x) => x.next.length > 0)
+    .sort((a, b) => a.next[0]!.startsAt.localeCompare(b.next[0]!.startsAt))
+
+  return (
+    <section className="cinema-section">
+      <Grid gap={{ base: 24, md: 48 }}>
+        <Grid.Col span={{ base: 12, md: 4 }}>
+          <Stack gap={16}>
+            <Title order={2} className="title-xl" fz={{ base: 28, sm: 34 }}>{cinema.name}</Title>
+            <Stack gap={8}>
+              <Group gap={6} wrap="nowrap" align="flex-start" c="dark.1">
+                <IconMapPin size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                <Text size="sm">{cinema.address} · {cinema.district}</Text>
+              </Group>
+              <Text size="sm" c="dark.1" className="num">
+                {t('cinemas.halls', { count: cinema.hallCount })} · {t('cinemas.seats', { count: cinema.seatCount })}
+                {' · '}<Text span c="gold.4" inherit>{t('cinemas.vip', { count: cinema.vipSeatCount })}</Text>
+              </Text>
+            </Stack>
+            <Group gap="sm">
+              <Button component={Link} to={`/?cinema=${id}`} variant="default" rightSection={<IconArrowRight size={16} />}>
+                {t('cinemas.allShowtimes')}
+              </Button>
+              <Button component="a" href={directions} target="_blank" rel="noreferrer" variant="subtle" color="gray"
+                c="dark.1" leftSection={<IconRoute size={16} />}>
+                {t('cinemas.directions')}
+              </Button>
+            </Group>
+          </Stack>
+        </Grid.Col>
+
+        <Grid.Col span={{ base: 12, md: 8 }}>
+          {!lineup || lineup.isPending ? (
+            <Group gap={20} wrap="nowrap" style={{ overflow: 'hidden' }}>
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} w={170} h={255} radius={10} style={{ flexShrink: 0 }} />)}
+            </Group>
+          ) : films.length === 0 ? (
+            <Stack gap={6} className="cinema-empty">
+              <Text c="dark.1">{t('cinemas.nothingToday')}</Text>
+              <Anchor component={Link} to={`/?cinema=${id}&date=${addDays(today, 1)}`} c="dark.0" fw={600} size="sm">
+                {t('cinemas.tomorrow')} →
+              </Anchor>
+            </Stack>
+          ) : (
+            <PosterRail heading={<Text fw={650} c="dark.1">{t('cinemas.today')}</Text>}>
+              {films.map(({ movie, next }) => (
+                <div key={movie.id} className="rail-item">
+                  <Link to={`/movies/${movie.id}?date=${today}&cinema=${id}`} className="poster-link" aria-label={movie.title}>
+                    <Poster url={movie.posterUrl} title={movie.title} radius={10} />
+                  </Link>
+                  <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{movie.title}</Text>
+                  <Group gap={6} mt={8}>
+                    {next.slice(0, 3).map((s) => (
+                      <TimeButton key={s.screeningId} to={`/screenings/${s.screeningId}`} iso={s.startsAt} format={s.format} />
+                    ))}
+                  </Group>
+                </div>
+              ))}
+            </PosterRail>
+          )}
+        </Grid.Col>
+      </Grid>
+    </section>
+  )
+}

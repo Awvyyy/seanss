@@ -1,0 +1,22 @@
+.env
+
+# build output
+node_modules/
+dist/
+target/
+*.log
+
+# editors / os junk
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# local claude settings, installed skills and impeccable scratch
+# (PRODUCT.md, DESIGN.md and .impeccable/surfaces/ do get committed)
+.claude/settings.local.json
+.claude/skills/
+.impeccable/config.local.json
+.impeccable/mocks/
+.impeccable/review/

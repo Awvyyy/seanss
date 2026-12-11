@@ -1,0 +1,195 @@
+/* the hall: a dark room, the only light comes from the screen, tinted with the film's color.
+   glass so the film light of the page header still glows through at the top */
+.room {
+  --screen-light: color-mix(in srgb, var(--film, #f1f1f5) 30%, #f1f1f5);
+  position: relative;
+  padding: 26px 24px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(237, 237, 242, 0.08);
+  background:
+    radial-gradient(70% 38% at 50% 0%, color-mix(in srgb, var(--film, #f1f1f5) 14%, transparent), transparent 75%),
+    rgba(10, 10, 13, 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.stage {
+  position: relative;
+  margin: 0 auto 30px;
+  width: 88%;
+  max-width: 640px;
+  text-align: center;
+}
+
+/* light spilling from the screen into the room: an ellipse that fades out on every side */
+.stage::after {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 14px;
+  height: 120px;
+  background: radial-gradient(50% 100% at 50% 0%, color-mix(in srgb, var(--screen-light) 20%, transparent), transparent 75%);
+  pointer-events: none;
+}
+
+.screen {
+  display: block;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+
+.screenLine {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.screenLabel {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dark-1);
+}
+
+.hall {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: center;
+  min-width: max-content;
+  margin: 6px auto 0;
+  padding: 16px 8px 14px;
+}
+
+/* the floor leans back a bit, front rows look further away. not on phones, there it scrolls sideways */
+@media (min-width: 48em) {
+  .hall {
+    transform: perspective(1100px) rotateX(9deg);
+    transform-origin: 50% 100%;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rowLabel {
+  width: 22px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dark-2);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(var(--bend, 0));
+}
+
+/* the hall scrolls sideways on phones, row numbers stay pinned to the edges */
+@media (max-width: 48em) {
+  .rowLabel {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #0b0b0e;
+    box-shadow: 8px 0 8px -4px #0b0b0e;
+  }
+
+  .rowLabel:last-child {
+    left: auto;
+    right: 0;
+    box-shadow: -8px 0 8px -4px #0b0b0e;
+  }
+}
+
+.seats {
+  display: flex;
+  gap: 7px;
+}
+
+/* a seat: rounded back on top, lighter where the screen light hits it */
+.seat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border-radius: 10px 10px 6px 6px;
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  background: linear-gradient(180deg, #34343e 0%, #26262e 100%);
+  color: var(--mantine-color-dark-1);
+  font: 600 11px / 1 inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transform: translateY(var(--bend, 0));
+  transition: background-color 120ms ease, border-color 120ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms ease;
+}
+
+.seat:hover:not(:disabled) {
+  border-color: var(--mantine-color-red-5);
+  background: linear-gradient(180deg, #44444f 0%, #30303a 100%);
+  color: var(--mantine-color-dark-0);
+  transform: translateY(calc(var(--bend, 0px) - 2px));
+}
+
+.vip {
+  border-color: rgba(217, 167, 62, 0.8);
+  background: linear-gradient(180deg, rgba(217, 167, 62, 0.26) 0%, rgba(217, 167, 62, 0.1) 100%);
+  color: var(--mantine-color-gold-2);
+}
+
+.vip:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(217, 167, 62, 0.38) 0%, rgba(217, 167, 62, 0.16) 100%);
+}
+
+.selected,
+.selected.vip,
+.selected:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--mantine-color-red-5) 0%, var(--mantine-color-red-7) 100%);
+  border-color: var(--mantine-color-red-5);
+  color: #fff;
+  box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.8);
+}
+
+/* an x, not just a darker shade: taken has to read without color */
+.taken {
+  background: #0b0b0e;
+  border-color: var(--mantine-color-dark-4);
+  color: var(--mantine-color-dark-3);
+  cursor: not-allowed;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 24px;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mantine-color-dark-1);
+}
+
+.legendItem .seat {
+  width: 18px;
+  height: 16px;
+  border-radius: 6px 6px 4px 4px;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}

@@ -1,0 +1,40 @@
+FROM node:26-alpine AS frontend
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM eclipse-temurin:25-jdk AS backend
+WORKDIR /app
+COPY backend/.mvn .mvn
+COPY backend/mvnw backend/pom.xml ./
+RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
+COPY backend/src src
+RUN ./mvnw -q -B -DskipTests package
+
+FROM eclipse-temurin:25-jre
+RUN apt-get update && apt-get install -y --no-install-recommends nginx tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /etc/nginx/snippets \
+    && ln -sf /dev/stdout /var/log/nginx/access.log \
+    && ln -sf /dev/stderr /var/log/nginx/error.log
+
+COPY --from=frontend /app/dist /usr/share/nginx/html
+COPY --from=backend /app/target/*.jar /app/app.jar
+COPY frontend/security-headers.conf /etc/nginx/snippets/
+COPY frontend/nginx.conf /etc/nginx/seanss.conf.template
+COPY --chmod=755 deploy/start-render.sh /usr/local/bin/start-render
+
+ENV PORT=10000 \
+    SERVER_ADDRESS=127.0.0.1 \
+    SERVER_PORT=8080 \
+    MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true \
+    SERVER_TOMCAT_THREADS_MAX=32 \
+    SERVER_TOMCAT_THREADS_MIN_SPARE=2 \
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5 \
+    SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE=0 \
+    JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xms64m -Xmx224m -Xss512k -XX:ReservedCodeCacheSize=48m"
+EXPOSE 10000
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/start-render"]

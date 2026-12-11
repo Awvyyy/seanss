@@ -1,0 +1,57 @@
+package ee.cinema.common;
+
+import org.springframework.http.HttpStatus;
+
+// frontend translates these codes itself, message is just for debugging
+public enum ErrorCode {
+
+	BAD_REQUEST(HttpStatus.BAD_REQUEST),
+	VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
+	UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
+	FORBIDDEN(HttpStatus.FORBIDDEN),
+	NOT_FOUND(HttpStatus.NOT_FOUND),
+	CONFLICT(HttpStatus.CONFLICT),
+
+	EMAIL_TAKEN(HttpStatus.CONFLICT),
+	WRONG_PASSWORD(HttpStatus.BAD_REQUEST),
+	TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS),
+	HAS_UPCOMING_TICKETS(HttpStatus.CONFLICT),
+	LAST_ADMIN(HttpStatus.CONFLICT),
+	OWN_ROLE(HttpStatus.CONFLICT),
+
+	NO_SEATS_SELECTED(HttpStatus.BAD_REQUEST),
+	TOO_MANY_SEATS(HttpStatus.BAD_REQUEST),
+	SEAT_INVALID(HttpStatus.BAD_REQUEST),
+	SEAT_TAKEN(HttpStatus.CONFLICT),
+	SCREENING_UNAVAILABLE(HttpStatus.CONFLICT),
+	BOOKING_NOT_PENDING(HttpStatus.CONFLICT),
+	BOOKING_EXPIRED(HttpStatus.CONFLICT),
+	BOOKING_NOT_REFUNDABLE(HttpStatus.CONFLICT),
+
+	CARD_INVALID(HttpStatus.BAD_REQUEST),
+	CARD_EXPIRED(HttpStatus.BAD_REQUEST),
+	PAYMENT_DECLINED(HttpStatus.PAYMENT_REQUIRED),
+
+	SCREENING_OVERLAP(HttpStatus.CONFLICT),
+	SCREENING_HAS_BOOKINGS(HttpStatus.CONFLICT),
+	MOVIE_HAS_SCREENINGS(HttpStatus.CONFLICT),
+	IMDB_ID_TAKEN(HttpStatus.CONFLICT),
+
+	OMDB_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE),
+	OMDB_NOT_FOUND(HttpStatus.NOT_FOUND),
+	OMDB_UNAVAILABLE(HttpStatus.BAD_GATEWAY),
+
+	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
+
+	private final HttpStatus status;
+
+	ErrorCode(HttpStatus status) {
+		this.status = status;
+	}
+
+	public HttpStatus status() {
+		return status;
+	}
+
+}

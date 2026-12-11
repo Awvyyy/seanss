@@ -1,0 +1,208 @@
+# Seanss — Tallinn cinema showtimes
+
+School project ("Cinema Project"): one place to see what's on in every Tallinn cinema, pick seats and buy a ticket.
+The films are real (2025–2026 releases, data and posters from [OMDb](https://www.omdbapi.com/));
+the cinemas, showtimes and payments are a demo.
+
+- Catalog of films with filters by date, cinema, genre, audio language, 2D/3D and search
+- Rotating billboard of the day's biggest films; each film tints the page with a color taken from its poster
+- Film page with IMDb rating, director, cast and the schedule grouped by cinema
+- Cinemas page with what each one is showing today
+- Seat map per screening (standard and VIP seats), seats are held for 10 minutes
+- Mock card payment, ticket with a QR code, refund up to 2 hours before the show
+- Sign up / log in (JWT), "My tickets", profile
+- Admin panel: films (with et/en/ru texts, one-click import from OMDb by title or IMDb ID), screenings
+  (overlap check per hall), bookings (read only)
+- UI in Estonian, English and Russian
+
+## Stack
+
+| Part | Tech |
+|---|---|
+| Database | PostgreSQL 17, Flyway migrations |
+| Backend | Java 25, Spring Boot 4.2 (Web MVC, Data JPA, Security + JWT, Validation), springdoc OpenAPI |
+| Frontend | React 19, TypeScript, Vite, Mantine 9, TanStack Query, React Router, i18next |
+| Tests | JUnit 5 + Testcontainers (real Postgres in Docker) |
+| Run | Docker Compose (db + backend + frontend behind nginx) |
+
+## Quick start (everything in Docker)
+
+Needs Docker Desktop running.
+
+```powershell
+docker compose up --build
+```
+
+Open http://localhost:3000. First build takes a few minutes (Maven and npm download everything once).
+
+Stop with `Ctrl+C`; `docker compose down -v` also wipes the database.
+
+## Accounts and test data
+
+| What | Value |
+|---|---|
+| Admin | `admin@cinema.local` / `Admin12345` |
+| Card that always works (the site itself no longer lists test cards) | `4242 4242 4242 4242`, any future expiry, any CVV |
+| Card that always gets declined | `4000 0000 0000 0002` (or `5100 0000 0000 0016`) |
+
+Regular users just sign up on the site: email + password (8+ chars, at least one letter and one digit).
+Roles are handed out in Admin → Users: **Door staff** only get the ticket check page (`/staff`), **Admin** gets everything.
+A role change works on the next request, nobody has to log in again.
+Screenings are generated for the next 14 days on startup and topped up every midnight.
+
+## Running for development
+
+1. Database only:
+   ```powershell
+   docker compose up -d db
+   ```
+2. Backend (JDK 25), API on http://localhost:8080:
+   ```powershell
+   cd backend; .\mvnw.cmd spring-boot:run
+   ```
+   Swagger UI: http://localhost:8080/swagger-ui.html
+3. Frontend (Node 22+), site on http://localhost:5173, `/api` is proxied to the backend:
+   ```powershell
+   cd frontend; npm install; npm run dev
+   ```
+
+### Tests
+
+Backend tests start their own Postgres through Testcontainers, so Docker has to be running:
+
+```powershell
+cd backend; .\mvnw.cmd test
+```
+
+Frontend checks:
+
+```powershell
+cd frontend; npm run lint; npm run build
+```
+
+End-to-end purchase test (Playwright): signs up, buys two seats with the test card, opens the ticket, refunds it,
+downloads the data file and deletes the account. It runs against a live site, by default the Docker one on :3000:
+
+```powershell
+docker compose up --build -d
+cd frontend; $env:E2E_CHANNEL="msedge"; npm run e2e
+```
+
+`E2E_CHANNEL=msedge` (or `chrome`) uses the browser already installed; without it run `npx playwright install chromium` once.
+`E2E_BASE_URL` points it at another copy of the site. Every run signs up one user, and sign-ups are limited to 10 an hour per
+address (locally everything comes from the Docker gateway), so after many runs in a row restart the backend.
+
+## Configuration
+
+Copy `.env.example` to `.env` to override the defaults. Docker Compose reads it, and so does a local
+`mvnw spring-boot:run` (the backend imports `../.env`). `.env` is gitignored, keep keys there:
+
+| Variable | Default | What |
+|---|---|---|
+| `DB_PASSWORD` | `cinema` | Postgres password |
+| `JWT_SECRET` | dev value | HS256 key for tokens, at least 32 chars |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | see above | admin created on first start |
+| `OMDB_API_KEY` | empty | free key from omdbapi.com; without it everything works except "Import from OMDb" |
+| `PUBLIC_URL` | `http://localhost:3000` | where people open the site; sitemap, robots.txt and link previews use it |
+| `SPRING_PROFILES_ACTIVE` | empty | `prod` on a real server, see below |
+
+### Production
+
+Start the backend with `SPRING_PROFILES_ACTIVE=prod`. It then refuses to start while any local default is still in place
+and says which one: `JWT_SECRET` (32+ chars, not the example; `openssl rand -base64 48`), `DB_PASSWORD` (not `cinema`),
+`ADMIN_PASSWORD` (12+ chars, or empty: then no admin account is created) and `PUBLIC_URL` (the https address).
+Swagger is off in prod. Also:
+
+- only nginx (port 80/443) should be reachable from outside, not the backend's 8080 or Postgres' 5432;
+- nginx overwrites `X-Forwarded-For` with the address it sees. With a load balancer in front of it, switch it to
+  `$proxy_add_x_forwarded_for`, otherwise the login limits count everyone as one address.
+
+### Free hosting for seanss.eu
+
+[Render Free](https://render.com/docs/free) runs the site and API together from `Dockerfile.render` in Frankfurt.
+[Neon Free](https://neon.com/docs/introduction/plans) provides persistent PostgreSQL. Render sleeps after 15 minutes
+without requests, so the first visit after a pause can take about a minute.
+
+1. In Neon, create a PostgreSQL 17 project on the Free plan in Frankfurt. From **Connect**, copy the
+   host, database name, user and password for a direct connection.
+2. Push this repository to a private GitHub repository and grant Render access to that repository.
+   In Render, choose **New → Blueprint** and select it. Render reads `render.yaml` and generates `JWT_SECRET`.
+   Set `DB_USER` and `DB_PASSWORD` from Neon. Substitute the direct host and database name in the following
+   `DB_URL`.
+
+   ```text
+   jdbc:postgresql://<neon-host>:5432/<database>?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&reWriteBatchedInserts=true
+   ```
+
+   To enable the admin panel, add `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 12 characters
+   before the first public deploy. Set `OMDB_API_KEY` to enable film import.
+3. After the Render deploy is healthy, open its custom domain settings to get the assigned `*.onrender.com`
+   hostname. Set the following records at Zone.ee, then verify both domains in Render. Replace old web A
+   and AAAA records for the same names if present. Render issues TLS certificates after DNS verification.
+
+   | Name | Type | Value |
+   |---|---|---|
+   | `@` | `A` | `216.24.57.1` |
+   | `www` | `CNAME` | The assigned `*.onrender.com` hostname |
+
+   [Render DNS instructions](https://render.com/docs/configure-other-dns)
+4. Open `https://seanss.eu` and verify that the catalog loads. Check `/healthz`, `/api/cinemas`, `/sitemap.xml`
+   and the redirect from `https://www.seanss.eu`. Run the purchase test with `E2E_BASE_URL=https://seanss.eu`.
+
+### Security
+
+- Login: 5 wrong passwords for one account or 20 from one address in 15 minutes, then `429` with `Retry-After`.
+  Sign-ups: 10 an hour per address. Wrong current password (change password, delete account): 5 per 15 minutes.
+  Counted in memory, so per backend instance.
+- The role is read from the database on every request, so a demoted admin or a deleted account loses access at once,
+  even with a token that is still valid.
+- nginx sends CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (camera only for the ticket
+  check), COOP and HSTS; Spring adds its own set to API answers.
+
+Other knobs (hold time, refund deadline, seats per booking, cleaning break between screenings) live in
+`backend/src/main/resources/application.properties` under `app.*`.
+
+## Project layout
+
+```
+backend/
+  src/main/java/ee/cinema/
+    auth/ user/        sign up, login, JWT, profile
+    cinema/ movie/     cinemas, halls, seats, films + translations, poster accent colors
+    omdb/              OMDb client for the admin import
+    screening/         screenings and the seat map
+    booking/ payment/  seat holds, mock payment, refunds, expiry job
+    admin/             admin endpoints, users and roles
+    staff/             ticket check at the door
+    seo/               robots.txt, sitemap.xml, link previews for chat apps
+    seed/              generates demo screenings
+    config/ common/    security, errors, shared bits
+  src/main/resources/db/migration/   Flyway: schema, demo cinemas, real films (V4), 14 halls (V5), box office sales (V6),
+                                     door staff, check-in and deleted accounts (V7)
+  src/test/                          integration tests (Testcontainers)
+frontend/
+  src/pages/          one file per page (admin/ for the admin panel)
+  src/components/     layout, seat map, small shared pieces
+  src/api/            typed API client
+  src/i18n/           et / en / ru dictionaries
+  e2e/                Playwright purchase test
+  scripts/            source of public/og-image.png (the picture shown when the site is shared)
+docs/                 how it works (in Russian)
+```
+
+## API overview
+
+Public: `GET /api/movies`, `/api/movies/search?q=`, `/api/movies/{id}`, `/api/movies/{id}/screenings`, `/api/movies/{id}/days`, `/api/cinemas` (with hall and seat counts), `/api/screenings/{id}`, `/api/screenings/{id}/seats`.
+Auth: `POST /api/auth/register`, `/api/auth/login`, `GET /api/auth/me`.
+Logged in: `POST /api/bookings`, `GET /api/bookings/my`, `/api/bookings/{id}`, `POST /api/bookings/{id}/pay`, `/refund`, `DELETE /api/bookings/{id}`, `PUT /api/users/me`, `/api/users/me/password`, `GET /api/users/me/export` (all your data as JSON), `POST /api/users/me/delete` (with the password).
+Door staff and admins: `POST /api/staff/tickets/check` (QR text, uuid or the 8 printed characters; answers ADMIT, ALREADY_USED, NOT_VALID, WRONG_CINEMA, TOO_EARLY, ENDED or NOT_FOUND).
+Admin: `/api/admin/movies`, `/api/admin/movies/omdb?query=`, `/api/admin/screenings`, `/api/admin/halls`, `/api/admin/bookings`, `/api/admin/users`, `PUT /api/admin/users/{id}/role`.
+SEO: `/robots.txt`, `/sitemap.xml` and `/api/seo/share?path=` (what link preview bots get instead of the app).
+
+Full list with request/response shapes is in Swagger.
+
+## Notes
+
+- Age ratings of the real films are mapped from the US ones (PG-13 -> MS-12, R -> K-16 and so on), not official
+  Estonian ratings. The admin can change them.
+- Local titles are used only where the official Estonian or Russian title is known for sure.
