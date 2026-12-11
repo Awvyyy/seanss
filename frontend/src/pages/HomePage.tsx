@@ -23,7 +23,18 @@ export function HomePage() {
   const [params, setParams] = useSearchParams()
 
   const today = tallinnToday()
-  const date = params.get('date') ?? today
+  const tomorrow = addDays(today, 1)
+  const picked = params.get('date')
+  // today with no filters. once its last show has started there is nothing left to book,
+  // so tomorrow becomes the default day
+  const todays = useQuery({
+    queryKey: ['movies', lang, today, null, null, null, null, ''],
+    queryFn: () => catalogApi.movies({ date: today }),
+  })
+  const todayOver = todays.isSuccess && todays.data.length === 0
+  const defaultDate = todayOver ? tomorrow : today
+  const date = picked ?? defaultDate
+  const showingTomorrow = !picked && todayOver
   const cinemaId = params.get('cinema')
   const genre = params.get('genre') as Genre | null
   const language = params.get('lang')
@@ -56,13 +67,17 @@ export function HomePage() {
     queryFn: () => catalogApi.movies({ date }),
   })
 
+  const pickDay = (d: string) => update('date', d === defaultDate ? null : d)
+
   const hasFilters = !!(cinemaId || genre || language || format || q)
   const list = movies.data ?? []
+  // an empty list left over from the previous day or filter is not an answer yet
+  const loading = movies.isPending || (movies.isPlaceholderData && list.length === 0)
   // billboard = the five films with the most screenings that day, best rated first
   const featured = [...(daily.data ?? [])].filter((m) => m.posterUrl)
     .sort((a, b) => b.screeningCount - a.screeningCount || (b.imdbRating ?? 0) - (a.imdbRating ?? 0)).slice(0, 5)
     .sort((a, b) => (b.imdbRating ?? 0) - (a.imdbRating ?? 0))
-  const dayIsOver = !movies.isPending && !hasFilters && list.length === 0 && date === today
+  const dayIsOver = !loading && !hasFilters && list.length === 0 && date === today
 
   return (
     <Stack gap={40}>
@@ -71,9 +86,16 @@ export function HomePage() {
       <Stack gap="md">
         <Group justify="space-between" align="flex-end" gap="xs">
           <Title order={1} fz={30}>{t('home.title')}</Title>
-          <Text c="dark.2" size="sm">{t('home.subtitle')}</Text>
+          {showingTomorrow ? (
+            <Group gap={6} c="dark.1" wrap="nowrap">
+              <IconMoon size={15} style={{ flexShrink: 0 }} />
+              <Text size="sm">{t('home.showingTomorrow')}</Text>
+            </Group>
+          ) : (
+            <Text c="dark.2" size="sm">{t('home.subtitle')}</Text>
+          )}
         </Group>
-        <DayPicker value={date} onChange={(d) => update('date', d === today ? null : d)} />
+        <DayPicker value={date} onChange={pickDay} todayOver={todayOver} />
         <Grid gap="sm">
           <Grid.Col span={{ base: 12, md: 4 }}>
             <TextInput leftSection={<IconSearch size={16} />} placeholder={t('home.search')} value={search}
@@ -103,7 +125,7 @@ export function HomePage() {
 
       {movies.isError && <ErrorState error={movies.error} onRetry={() => movies.refetch()} />}
 
-      {movies.isPending ? (
+      {loading ? (
         <MovieGrid>
           {Array.from({ length: 10 }, (_, i) => (
             <Stack key={i} gap={10}>
@@ -117,7 +139,7 @@ export function HomePage() {
         <EmptyState title={t('home.todayDone')}>
           <IconMoon size={34} color="var(--mantine-color-dark-3)" />
           <Text c="dark.2" ta="center" maw={420}>{t('home.todayDoneText')}</Text>
-          <Button onClick={() => update('date', addDays(today, 1))}>{t('home.seeTomorrow')}</Button>
+          <Button onClick={() => pickDay(tomorrow)}>{t('home.seeTomorrow')}</Button>
         </EmptyState>
       ) : list.length > 0 ? (
         <MovieGrid>

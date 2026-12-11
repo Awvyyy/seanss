@@ -142,8 +142,8 @@ export function TimeButton({ to, iso, format, hint, place }: {
 }
 
 // counts (date -> screenings) adds little dots under each day and dims the empty ones. no counts = plain picker
-export function DayPicker({ value, onChange, days = 7, counts }: {
-  value: string; onChange: (ymd: string) => void; days?: number; counts?: Record<string, number>
+export function DayPicker({ value, onChange, days = 7, counts, todayOver }: {
+  value: string; onChange: (ymd: string) => void; days?: number; counts?: Record<string, number>; todayOver?: boolean
 }) {
   const { t } = useTranslation()
   const locale = localeOf()
@@ -160,7 +160,7 @@ export function DayPicker({ value, onChange, days = 7, counts }: {
           const active = ymd === value
           const top = i === 0 ? t('common.today') : i === 1 ? t('common.tomorrow') : weekday.format(d)
           const count = counts ? counts[ymd] ?? 0 : null
-          const empty = count === 0 && !active
+          const empty = (count === 0 || (i === 0 && !!todayOver)) && !active
           return (
             <UnstyledButton key={ymd} onClick={() => onChange(ymd)} aria-pressed={active} className="day-tile"
               data-active={active || undefined} data-empty={empty || undefined}

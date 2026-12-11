@@ -45,17 +45,33 @@ export function CinemasPage() {
   )
 }
 
-function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: UseQueryResult<MovieCard[]> | undefined }) {
-  const { t } = useTranslation()
-  const now = useNow(60_000)
-  const id = String(cinema.id)
-  const today = tallinnToday()
-  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cinema.address)}`
-  // films with a screening still ahead today, the one starting soonest first
-  const films = (lineup?.data ?? [])
+// films with a screening still ahead, the one starting soonest first
+function upcoming(movies: MovieCard[] | undefined, now: number) {
+  return (movies ?? [])
     .map((movie) => ({ movie, next: movie.showtimes.filter((s) => new Date(s.startsAt).getTime() > now) }))
     .filter((x) => x.next.length > 0)
     .sort((a, b) => a.next[0]!.startsAt.localeCompare(b.next[0]!.startsAt))
+}
+
+function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: UseQueryResult<MovieCard[]> | undefined }) {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const now = useNow(60_000)
+  const id = String(cinema.id)
+  const today = tallinnToday()
+  const tomorrow = addDays(today, 1)
+  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cinema.address)}`
+  const todays = upcoming(lineup?.data, now)
+  // late at night today is done, so the rail moves on to tomorrow instead of going blank
+  const todayOver = !!lineup?.isSuccess && todays.length === 0
+  const nextDay = useQuery({
+    queryKey: ['movies', lang, tomorrow, id, null, null, null, ''],
+    queryFn: () => catalogApi.movies({ date: tomorrow, cinemaId: id }),
+    enabled: todayOver,
+  })
+  const day = todayOver ? tomorrow : today
+  const films = todayOver ? upcoming(nextDay.data, now) : todays
+  const loading = !lineup || lineup.isPending || (todayOver && nextDay.isPending)
 
   return (
     <section className="cinema-section">
@@ -86,22 +102,26 @@ function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: Use
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, md: 8 }}>
-          {!lineup || lineup.isPending ? (
+          {loading ? (
             <Group gap={20} wrap="nowrap" style={{ overflow: 'hidden' }}>
               {[0, 1, 2, 3].map((i) => <Skeleton key={i} w={170} h={255} radius={10} style={{ flexShrink: 0 }} />)}
             </Group>
           ) : films.length === 0 ? (
             <Stack gap={6} className="cinema-empty">
               <Text c="dark.1">{t('cinemas.nothingToday')}</Text>
-              <Anchor component={Link} to={`/?cinema=${id}&date=${addDays(today, 1)}`} c="dark.0" fw={600} size="sm">
+              <Anchor component={Link} to={`/?cinema=${id}&date=${tomorrow}`} c="dark.0" fw={600} size="sm">
                 {t('cinemas.tomorrow')} →
               </Anchor>
             </Stack>
           ) : (
-            <PosterRail heading={<Text fw={650} c="dark.1">{t('cinemas.today')}</Text>}>
+            <PosterRail heading={todayOver ? (
+              <Text fw={650} c="dark.1">
+                {t('common.tomorrow')}<Text span c="dark.2" fw={400} inherit> · {t('cinemas.todayOver')}</Text>
+              </Text>
+            ) : <Text fw={650} c="dark.1">{t('cinemas.today')}</Text>}>
               {films.map(({ movie, next }) => (
                 <div key={movie.id} className="rail-item">
-                  <Link to={`/movies/${movie.id}?date=${today}&cinema=${id}`} className="poster-link" aria-label={movie.title}>
+                  <Link to={`/movies/${movie.id}?date=${day}&cinema=${id}`} className="poster-link" aria-label={movie.title}>
                     <Poster url={movie.posterUrl} title={movie.title} radius={10} />
                   </Link>
                   <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{movie.title}</Text>
