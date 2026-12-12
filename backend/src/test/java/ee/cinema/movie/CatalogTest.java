@@ -14,16 +14,25 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import ee.cinema.IntegrationTestBase;
+import ee.cinema.booking.BookingDtos.CreateBookingRequest;
+import ee.cinema.booking.BookingService;
+import ee.cinema.cinema.Seat;
+import ee.cinema.cinema.SeatType;
 import ee.cinema.common.Zones;
 import ee.cinema.movie.MovieDtos.DayCount;
 import ee.cinema.movie.MovieDtos.MovieCard;
+import ee.cinema.movie.MovieDtos.ScreeningBrief;
 import ee.cinema.movie.MovieDtos.SearchHit;
 import ee.cinema.screening.Screening;
+import ee.cinema.user.User;
 
 class CatalogTest extends IntegrationTestBase {
 
 	@Autowired
 	MovieService movieService;
+
+	@Autowired
+	BookingService bookings;
 
 	private List<MovieCard> showing(LocalDate day, Genre genre, String q, String lang) {
 		return movieService.showing(new MovieService.Filter(day, null, genre, null, null, q), lang);
@@ -126,6 +135,30 @@ class CatalogTest extends IntegrationTestBase {
 			.andExpect(jsonPath("$.title").value("How to Train Your Dragon"))
 			.andExpect(jsonPath("$.imdbId").value("tt26743210"))
 			.andExpect(jsonPath("$.director").value("Dean DeBlois"));
+	}
+
+	@Test
+	void screeningsCountFreeSeatsPaidAndHeld() {
+		Screening screening = newScreening();
+		LocalDate day = screening.getStartsAt().atZone(Zones.TALLINN).toLocalDate();
+		List<Seat> hall = seats.findByHallIdOrderByRowNoAscSeatNoAsc(screening.getHall().getId());
+		long vip = hall.stream().filter(s -> s.getType() == SeatType.VIP).count();
+		long vipInFirstThree = hall.stream().limit(3).filter(s -> s.getType() == SeatType.VIP).count();
+
+		// 3 paid seats + 2 vip seats on hold, a hold counts as taken until it runs out
+		List<Long> heldVip = hall.stream().skip(3).filter(s -> s.getType() == SeatType.VIP).limit(2).map(Seat::getId).toList();
+		User user = newUser();
+		buyTicket(user, screening, 3);
+		bookings.create(user.getId(), new CreateBookingRequest(screening.getId(), heldVip), "en");
+
+		ScreeningBrief brief = movieService.screeningsOf(screening.getMovie().getId(), day, null).stream()
+			.flatMap(c -> c.screenings().stream())
+			.filter(s -> s.id().equals(screening.getId()))
+			.findFirst().orElseThrow();
+
+		assertThat(brief.seatsTotal()).isEqualTo(hall.size());
+		assertThat(brief.seatsFree()).isEqualTo(hall.size() - 5);
+		assertThat(brief.vipFree()).isEqualTo(vip - vipInFirstThree - 2);
 	}
 
 	@Test

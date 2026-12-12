@@ -1,6 +1,6 @@
 import { ActionIcon, Badge, Box, Group, ScrollArea, Stack, Stepper, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
-import { IconChevronLeft, IconChevronRight, IconPhoto, IconStarFilled } from '@tabler/icons-react'
+import { IconCalendar, IconChevronLeft, IconChevronRight, IconPhoto, IconStarFilled } from '@tabler/icons-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -156,19 +156,32 @@ export function TimeButton({ to, iso, format, hint, place }: {
 }
 
 // counts (date -> screenings) adds little dots under each day and dims the empty ones. no counts = plain picker
-export function DayPicker({ value, onChange, days = 7, counts, todayOver }: {
-  value: string; onChange: (ymd: string) => void; days?: number; counts?: Record<string, number>; todayOver?: boolean
+// `more` adds a "More days" tile that opens that many days after the first `days`
+export function DayPicker({ value, onChange, days = 7, more = 0, counts, todayOver }: {
+  value: string; onChange: (ymd: string) => void; days?: number; more?: number; counts?: Record<string, number>
+  todayOver?: boolean
 }) {
   const { t } = useTranslation()
   const locale = localeOf()
   const today = tallinnToday()
-  const list = Array.from({ length: days }, (_, i) => addDays(today, i))
+  const [opened, setOpened] = useState(false)
+  const firstMore = useRef<HTMLButtonElement>(null)
+  // a link straight to a later day opens them too
+  const expanded = more > 0 && (opened || value >= addDays(today, days))
+  const list = Array.from({ length: days + (expanded ? more : 0) }, (_, i) => addDays(today, i))
   const weekday = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short' })
+  const month = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short' })
   const date = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' })
+
+  const openMore = () => {
+    setOpened(true)
+    // the button goes away, keyboard focus moves on to the first new day
+    requestAnimationFrame(() => firstMore.current?.focus())
+  }
 
   return (
     <ScrollArea type="never">
-      <Group gap={8} wrap="nowrap" pb={2}>
+      <Group gap={8} pb={2} className="day-row">
         {list.map((ymd, i) => {
           const d = new Date(`${ymd}T12:00:00Z`)
           const active = ymd === value
@@ -176,11 +189,16 @@ export function DayPicker({ value, onChange, days = 7, counts, todayOver }: {
           const count = counts ? counts[ymd] ?? 0 : null
           const empty = (count === 0 || (i === 0 && !!todayOver)) && !active
           return (
-            <UnstyledButton key={ymd} onClick={() => onChange(ymd)} aria-pressed={active} className="day-tile"
-              data-active={active || undefined} data-empty={empty || undefined}
-              aria-label={count === null ? undefined : `${top}, ${date.format(d)}. ${t('movie.showsCount', { count })}`}>
+            <UnstyledButton key={ymd} ref={i === days ? firstMore : undefined} onClick={() => onChange(ymd)}
+              aria-pressed={active} className="day-tile" data-active={active || undefined} data-empty={empty || undefined}
+              aria-label={count === null ? `${top}, ${date.format(d)}` : `${top}, ${date.format(d)}. ${t('movie.showsCount', { count })}`}>
               <Text fz={12} fw={600} c={active ? 'white' : 'dark.2'} tt="capitalize" lh={1.3}>{top}</Text>
-              <Text fz={15} fw={750} c={active ? 'white' : empty ? 'dark.3' : 'dark.0'} lh={1.3}>{date.format(d)}</Text>
+              <span className="day-date">
+                <Text span fz={23} fw={800} lh={1.15} className="num" c={active ? 'white' : empty ? 'dark.3' : 'dark.0'}>
+                  {d.getUTCDate()}
+                </Text>
+                <Text span fz={12} fw={650} c={active ? 'white' : empty ? 'dark.3' : 'dark.2'}>{month.format(d)}</Text>
+              </span>
               {count !== null && (
                 <span className="day-dots" aria-hidden="true" data-active={active || undefined}>
                   {Array.from({ length: Math.min(count, 5) }, (_, k) => <span key={k} />)}
@@ -189,6 +207,12 @@ export function DayPicker({ value, onChange, days = 7, counts, todayOver }: {
             </UnstyledButton>
           )
         })}
+        {more > 0 && !expanded && (
+          <UnstyledButton className="day-tile day-more" onClick={openMore}>
+            <IconCalendar size={20} stroke={1.8} aria-hidden="true" />
+            <Text fz={12} fw={600} lh={1.3}>{t('schedule.moreDays')}</Text>
+          </UnstyledButton>
+        )}
       </Group>
     </ScrollArea>
   )

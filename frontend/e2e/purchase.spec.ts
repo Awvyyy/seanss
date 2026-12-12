@@ -39,7 +39,7 @@ test('a customer buys a ticket and gets their money back', async ({ page, reques
     await page.goto(`/movies/${film!.id}?date=${day}`)
     await expect(page.getByRole('heading', { level: 1, name: film!.title })).toBeVisible()
     await expect(page).toHaveTitle(`${film!.title} · Seanss`)
-    await page.locator('#schedule a.showtime').first().click()
+    await page.locator('#schedule a[href^="/screenings/"]').first().click()
     await expect(page).toHaveURL(/\/screenings\/\d+$/)
   })
 

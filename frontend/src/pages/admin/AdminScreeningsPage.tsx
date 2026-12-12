@@ -1,3 +1,4 @@
+import '@mantine/dates/styles.css'
 import {
   ActionIcon, Badge, Button, Group, Modal, MultiSelect, NumberInput, Progress, SegmentedControl, Select, SimpleGrid,
   Stack, Table, Text, Tooltip,

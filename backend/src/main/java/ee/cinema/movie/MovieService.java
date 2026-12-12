@@ -16,8 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ee.cinema.booking.BookingSeatRepository;
 import ee.cinema.cinema.Cinema;
 import ee.cinema.cinema.CinemaDto;
+import ee.cinema.cinema.SeatRepository;
 import ee.cinema.common.ApiException;
 import ee.cinema.common.Zones;
 import ee.cinema.movie.MovieDtos.CinemaScreenings;
@@ -44,6 +46,10 @@ public class MovieService {
 	private final MovieRepository movies;
 
 	private final ScreeningRepository screenings;
+
+	private final SeatRepository seats;
+
+	private final BookingSeatRepository bookingSeats;
 
 	private final Clock clock;
 
@@ -145,15 +151,43 @@ public class MovieService {
 			return List.of();
 		}
 
+		List<Screening> list = screenings.findForMovie(movieId, from, to, cinemaId);
+		if (list.isEmpty()) {
+			return List.of();
+		}
+		// two grouped queries for the whole day instead of one per screening
+		Map<Long, SeatCount> hallSeats = seatCounts(
+				seats.seatsPerHall(list.stream().map(s -> s.getHall().getId()).distinct().toList()));
+		Map<Long, SeatCount> taken = seatCounts(
+				bookingSeats.countTaken(list.stream().map(Screening::getId).toList(), clock.instant()));
+
 		Map<Cinema, List<ScreeningBrief>> byCinema = new LinkedHashMap<>();
-		for (Screening s : screenings.findForMovie(movieId, from, to, cinemaId)) {
+		for (Screening s : list) {
+			SeatCount hall = hallSeats.getOrDefault(s.getHall().getId(), SeatCount.NONE);
+			SeatCount used = taken.getOrDefault(s.getId(), SeatCount.NONE);
 			byCinema.computeIfAbsent(s.getHall().getCinema(), c -> new ArrayList<>())
 				.add(new ScreeningBrief(s.getId(), s.getStartsAt(), s.getFormat(), s.getLanguage(), s.subtitleList(),
-						s.getHall().getName(), s.getBasePriceCents()));
+						s.getHall().getName(), s.getBasePriceCents(), (int) hall.all(),
+						(int) Math.max(0, hall.all() - used.all()), (int) Math.max(0, hall.vip() - used.vip())));
 		}
 		return byCinema.entrySet().stream()
 			.map(e -> new CinemaScreenings(CinemaDto.from(e.getKey()), e.getValue()))
 			.toList();
+	}
+
+	private record SeatCount(long all, long vip) {
+
+		static final SeatCount NONE = new SeatCount(0, 0);
+
+	}
+
+	// rows of [id, all, vip] from the grouped seat queries
+	private static Map<Long, SeatCount> seatCounts(List<Object[]> rows) {
+		Map<Long, SeatCount> result = new HashMap<>();
+		for (Object[] row : rows) {
+			result.put((Long) row[0], new SeatCount(((Number) row[1]).longValue(), ((Number) row[2]).longValue()));
+		}
+		return result;
 	}
 
 	private static MovieCard toCard(Movie movie, List<Screening> list, String lang) {

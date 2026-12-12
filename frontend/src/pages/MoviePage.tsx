@@ -1,6 +1,6 @@
-import { Anchor, Box, Button, Grid, Group, Select, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Box, Button, Grid, Group, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { IconArrowLeft, IconArrowRight, IconMapPin, IconPlayerPlay, IconTicket } from '@tabler/icons-react'
+import { IconArrowLeft, IconPlayerPlay, IconTicket } from '@tabler/icons-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -9,8 +9,9 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { catalogApi } from '../api/endpoints'
 import type { MovieCard, MovieDetails, MovieLanguage } from '../api/types'
-import { AgeBadge, Backdrop, DayPicker, FormatBadge, ImdbRating, LanguageLine, Poster, PosterRail } from '../components/bits'
-import { EmptyState, ErrorState, PageLoader } from '../components/PageState'
+import { AgeBadge, Backdrop, ImdbRating, Poster, PosterRail } from '../components/bits'
+import { FilmSchedule } from '../components/FilmSchedule'
+import { ErrorState, PageLoader } from '../components/PageState'
 import { useLang } from '../i18n/useLang'
 import { tallinnToday, useFormat } from '../utils/format'
 import { useAmbient } from '../utils/useAmbient'
@@ -19,8 +20,6 @@ import { usePageMeta } from '../utils/usePageMeta'
 import { usePrefetchFilm } from '../utils/usePrefetchFilm'
 
 export function MoviePage() {
-  const { t } = useTranslation()
-  const f = useFormat()
   const lang = useLang()
   const id = Number(useParams().id)
   const [params, setParams] = useSearchParams()
@@ -28,21 +27,6 @@ export function MoviePage() {
   const cinemaId = params.get('cinema')
 
   const movie = useQuery({ queryKey: ['movie', id, lang], queryFn: () => catalogApi.movie(id) })
-  const cinemas = useQuery({ queryKey: ['cinemas'], queryFn: catalogApi.cinemas, staleTime: Infinity })
-  // switching day or cinema keeps the old showtimes up (faded) until the new ones arrive.
-  // only for the same film though, another film's times must never stand in
-  const days = useQuery({
-    queryKey: ['movie-days', id, cinemaId],
-    queryFn: () => catalogApi.movieDays(id, cinemaId),
-    enabled: movie.isSuccess,
-    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
-  })
-  const schedule = useQuery({
-    queryKey: ['movie-screenings', id, date, cinemaId],
-    queryFn: () => catalogApi.movieScreenings(id, date, cinemaId),
-    enabled: movie.isSuccess,
-    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
-  })
   useAmbient(movie.data?.accentColor)
   usePageMeta(movie.data?.title, movie.data?.description)
 
@@ -70,67 +54,12 @@ export function MoviePage() {
       : <ErrorState error={movie.error} onRetry={() => movie.refetch()} />
   }
   const m = movie.data
-  const counts = days.data ? Object.fromEntries(days.data.map((d) => [d.date, d.screenings])) : undefined
-  // empty day -> offer the closest one that has something
-  const nextDay = days.data?.find((d) => d.date > date && d.screenings > 0)?.date
 
   return (
     <Stack gap={56}>
       <MovieHero movie={m} date={date} />
-
-      <Stack gap="md" id="schedule" className="film-schedule" style={{ scrollMarginTop: 88 }}>
-        <Group justify="space-between" align="flex-end">
-          <Title order={2} fz={28}>{t('movie.schedule')}</Title>
-          <Select w={240} placeholder={t('home.allCinemas')} clearable value={cinemaId}
-            classNames={{ input: 'glass-input' }}
-            onChange={(v) => setParam('cinema', v)} aria-label={t('home.cinema')}
-            data={(cinemas.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
-        </Group>
-        <DayPicker value={date} onChange={(d) => setParam('date', d)} counts={counts} />
-
-        {schedule.isError && <ErrorState error={schedule.error} onRetry={() => schedule.refetch()} />}
-        <div data-stale={schedule.isPlaceholderData || undefined}>
-          {schedule.isPending ? <PageLoader /> : schedule.data?.length === 0 ? (
-            <EmptyState title={t('movie.noScreenings')}>
-              {nextDay && (
-                <Button variant="default" rightSection={<IconArrowRight size={16} />} onClick={() => setParam('date', nextDay)}>
-                  {f.plainDate(nextDay)}
-                </Button>
-              )}
-            </EmptyState>
-          ) : (
-            <Stack gap="sm" mt={4}>
-              {schedule.data?.map(({ cinema, screenings }) => (
-                <div key={cinema.id} className="cinema-row">
-                  <Stack gap={4}>
-                    <Text fw={700} fz={17}>{cinema.name}</Text>
-                    <Group gap={5} c="dark.2" wrap="nowrap">
-                      <IconMapPin size={14} style={{ flexShrink: 0 }} />
-                      <Text size="sm">{cinema.address}</Text>
-                    </Group>
-                  </Stack>
-                  <div className="showtime-row">
-                    {screenings.map((s) => (
-                      <Link key={s.id} to={`/screenings/${s.id}`} className="showtime">
-                        <Group justify="space-between" gap={4} wrap="nowrap">
-                          <Text fw={800} fz={20} className="num">{f.time(s.startsAt)}</Text>
-                          <FormatBadge format={s.format} />
-                        </Group>
-                        <Text size="xs" c="dark.1">{t('movie.hall')} {s.hallName}</Text>
-                        <LanguageLine language={s.language} subtitles={s.subtitles} />
-                        <Text size="xs" c="dark.0" fw={600} mt={4} className="num">
-                          {t('movie.from', { price: f.money(s.basePriceCents) })}
-                        </Text>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </Stack>
-          )}
-        </div>
-      </Stack>
-
+      <FilmSchedule movie={m} date={date} cinemaId={cinemaId}
+        onDate={(d) => setParam('date', d)} onCinema={(c) => setParam('cinema', c)} />
       <MoreFilms current={m} date={date} />
     </Stack>
   )

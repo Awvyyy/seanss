@@ -39,4 +39,16 @@ public interface BookingSeatRepository extends JpaRepository<BookingSeat, Long> 
 			""")
 	List<Object[]> countSold(Collection<Long> screeningIds);
 
+	// screening id, taken seats, taken vip seats. taken = paid or held right now, same rule as findTaken
+	@Query("""
+			select bs.screening.id, count(bs),
+			       sum(case when bs.seat.type = ee.cinema.cinema.SeatType.VIP then 1 else 0 end)
+			from BookingSeat bs join bs.booking b
+			where bs.screening.id in :screeningIds and bs.active = true
+			  and (b.status = ee.cinema.booking.BookingStatus.PAID
+			       or (b.status = ee.cinema.booking.BookingStatus.PENDING and b.expiresAt > :now))
+			group by bs.screening.id
+			""")
+	List<Object[]> countTaken(Collection<Long> screeningIds, Instant now);
+
 }

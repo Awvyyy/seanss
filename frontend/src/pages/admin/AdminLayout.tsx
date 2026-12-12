@@ -1,7 +1,9 @@
 import { Stack, Tabs, Title } from '@mantine/core'
 import { IconCalendarEvent, IconMovie, IconTicket, IconUsers } from '@tabler/icons-react'
+import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router'
+import { PageLoader } from '../../components/PageState'
 import { usePageMeta } from '../../utils/usePageMeta'
 
 export function AdminLayout() {
@@ -22,7 +24,9 @@ export function AdminLayout() {
           <Tabs.Tab value="users" leftSection={<IconUsers size={16} />}>{t('admin.users')}</Tabs.Tab>
         </Tabs.List>
       </Tabs>
-      <Outlet />
+      <Suspense fallback={<PageLoader />}>
+        <Outlet />
+      </Suspense>
     </Stack>
   )
 }

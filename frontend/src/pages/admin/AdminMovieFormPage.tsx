@@ -1,3 +1,4 @@
+import '@mantine/dates/styles.css'
 import {
   Anchor, Box, Button, Card, Grid, Group, MultiSelect, NumberInput, Select, Stack, Switch, Tabs, Text, Textarea,
   TextInput, Title,

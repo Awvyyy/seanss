@@ -38,7 +38,7 @@ public final class MovieDtos {
 	}
 
 	public record ScreeningBrief(Long id, Instant startsAt, ScreeningFormat format, String language,
-			List<String> subtitles, String hallName, int basePriceCents) {
+			List<String> subtitles, String hallName, int basePriceCents, int seatsTotal, int seatsFree, int vipFree) {
 	}
 
 	public record CinemaScreenings(CinemaDto cinema, List<ScreeningBrief> screenings) {

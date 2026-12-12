@@ -107,6 +107,9 @@ export interface ScreeningBrief {
   subtitles: string[]
   hallName: string
   basePriceCents: number
+  seatsTotal: number
+  seatsFree: number
+  vipFree: number
 }
 
 export interface CinemaScreenings {

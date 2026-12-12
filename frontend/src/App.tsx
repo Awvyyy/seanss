@@ -1,24 +1,43 @@
+import { lazy, useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { RequireAdmin, RequireAuth, RequireStaff } from './auth/guards'
 import { Layout } from './components/Layout'
-import { AdminLayout } from './pages/admin/AdminLayout'
-import { AdminBookingsPage } from './pages/admin/AdminBookingsPage'
-import { AdminMovieFormPage } from './pages/admin/AdminMovieFormPage'
-import { AdminMoviesPage } from './pages/admin/AdminMoviesPage'
-import { AdminScreeningsPage } from './pages/admin/AdminScreeningsPage'
-import { AdminUsersPage } from './pages/admin/AdminUsersPage'
-import { CheckoutPage } from './pages/CheckoutPage'
 import { CinemasPage } from './pages/CinemasPage'
 import { HomePage } from './pages/HomePage'
-import { LegalPage } from './pages/LegalPage'
-import { LoginPage, RegisterPage } from './pages/AuthPages'
 import { MoviePage } from './pages/MoviePage'
-import { MyTicketsPage } from './pages/MyTicketsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { SeatsPage } from './pages/SeatsPage'
-import { StaffCheckPage } from './pages/StaffCheckPage'
-import { TicketPage } from './pages/TicketPage'
+
+// the pages almost every visit starts on ship in the main file. everything else is its own file, loaded
+// when someone opens it, so a first visit doesn't download the admin, the door check or the qr code library
+const loadSeats = () => import('./pages/SeatsPage')
+const loadAuth = () => import('./pages/AuthPages')
+const loadCheckout = () => import('./pages/CheckoutPage')
+
+const SeatsPage = lazy(() => loadSeats().then((m) => ({ default: m.SeatsPage })))
+const LoginPage = lazy(() => loadAuth().then((m) => ({ default: m.LoginPage })))
+const RegisterPage = lazy(() => loadAuth().then((m) => ({ default: m.RegisterPage })))
+const CheckoutPage = lazy(() => loadCheckout().then((m) => ({ default: m.CheckoutPage })))
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })))
+const MyTicketsPage = lazy(() => import('./pages/MyTicketsPage').then((m) => ({ default: m.MyTicketsPage })))
+const TicketPage = lazy(() => import('./pages/TicketPage').then((m) => ({ default: m.TicketPage })))
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const StaffCheckPage = lazy(() => import('./pages/StaffCheckPage').then((m) => ({ default: m.StaffCheckPage })))
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
+const AdminMoviesPage = lazy(() => import('./pages/admin/AdminMoviesPage').then((m) => ({ default: m.AdminMoviesPage })))
+const AdminMovieFormPage = lazy(() =>
+  import('./pages/admin/AdminMovieFormPage').then((m) => ({ default: m.AdminMovieFormPage })))
+const AdminScreeningsPage = lazy(() =>
+  import('./pages/admin/AdminScreeningsPage').then((m) => ({ default: m.AdminScreeningsPage })))
+const AdminBookingsPage = lazy(() => import('./pages/admin/AdminBookingsPage').then((m) => ({ default: m.AdminBookingsPage })))
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })))
+
+// the buying path (seats, log in, payment) is fetched in the background once the first page is up,
+// so picking a showtime never waits for a download
+function preloadPurchasePages() {
+  const load = () => void Promise.all([loadSeats(), loadAuth(), loadCheckout()]).catch(() => {})
+  if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 4000 })
+  else setTimeout(load, 2000)
+}
 
 const router = createBrowserRouter([
   {
@@ -70,5 +89,6 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
+  useEffect(preloadPurchasePages, [])
   return <RouterProvider router={router} />
 }

@@ -8,7 +8,7 @@ import {
   IconScan, IconSettings, IconTicket, IconUser, IconWorld,
 } from '@tabler/icons-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
@@ -20,6 +20,7 @@ import { useLang } from '../i18n/useLang'
 import { SUPPORT_EMAIL } from '../utils/company'
 import { toYmd, useFormat } from '../utils/format'
 import { ImdbRating } from './bits'
+import { PageLoader } from './PageState'
 
 export function Layout() {
   const { t, i18n } = useTranslation()
@@ -144,7 +145,10 @@ export function Layout() {
 
       <AppShell.Main style={{ display: 'flex', flexDirection: 'column' }}>
         <Container size="xl" pt="xl" pb={24} w="100%" style={{ flex: 1 }}>
-          <Outlet />
+          {/* pages that load on demand show the spinner here, under the header, the first time */}
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </Container>
         <Footer />
       </AppShell.Main>
