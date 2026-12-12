@@ -15,7 +15,7 @@ public class BookingExpiryJob {
 
 	private final BookingService bookingService;
 
-	@Scheduled(fixedDelay = 60, initialDelay = 30, timeUnit = TimeUnit.SECONDS)
+	@Scheduled(fixedDelayString = "${BOOKING_EXPIRY_CHECK_SECONDS:60}", initialDelay = 30, timeUnit = TimeUnit.SECONDS)
 	public void releaseExpiredHolds() {
 		int expired = bookingService.releaseExpiredHolds();
 		if (expired > 0) {

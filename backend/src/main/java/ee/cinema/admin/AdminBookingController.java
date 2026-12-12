@@ -41,7 +41,7 @@ public class AdminBookingController {
 		String lang = Languages.resolve(locale);
 		Instant now = clock.instant();
 		var pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
-		return PageDto.of(bookings.findForAdmin(status, pageable), b -> toView(b, lang, now));
+		return PageDto.of(bookings.findForAdmin(status, now, pageable), b -> toView(b, lang, now));
 	}
 
 	private static BookingView toView(Booking b, String lang, Instant now) {

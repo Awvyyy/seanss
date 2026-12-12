@@ -48,6 +48,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			""")
 	List<Booking> findForUser(Long userId, Collection<BookingStatus> statuses);
 
+	String ADMIN_BOOKING_FILTER = """
+			where b.channel = ee.cinema.booking.BookingChannel.WEB
+			  and (:status is null
+			    or (b.status = :status and (b.status <> ee.cinema.booking.BookingStatus.PENDING or b.expiresAt > :now))
+			    or (:status = ee.cinema.booking.BookingStatus.EXPIRED
+			      and b.status = ee.cinema.booking.BookingStatus.PENDING and b.expiresAt <= :now))
+			""";
+
 	@Query(value = """
 			select b from Booking b
 			join fetch b.user
@@ -55,13 +63,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			join fetch s.movie
 			join fetch s.hall h
 			join fetch h.cinema
-			where (:status is null or b.status = :status)
-			  and b.channel = ee.cinema.booking.BookingChannel.WEB
-			""", countQuery = """
+			""" + ADMIN_BOOKING_FILTER, countQuery = """
 				select count(b) from Booking b
-				where (:status is null or b.status = :status) and b.channel = ee.cinema.booking.BookingChannel.WEB
-				""")
-	Page<Booking> findForAdmin(BookingStatus status, Pageable pageable);
+				""" + ADMIN_BOOKING_FILTER)
+	Page<Booking> findForAdmin(BookingStatus status, Instant now, Pageable pageable);
 
 	// [userId, count] rows
 	@Query("""

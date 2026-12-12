@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -161,7 +162,7 @@ class AdminTest extends IntegrationTestBase {
 				bookingId, screening.getId(), seatIds(screening, 1).getFirst());
 
 		// the admin booking list is online orders only
-		assertThat(bookings.findForAdmin(null, PageRequest.of(0, 1000)).getContent())
+		assertThat(bookings.findForAdmin(null, Instant.now(), PageRequest.of(0, 1000)).getContent())
 			.extracting(Booking::getId).doesNotContain(bookingId);
 		// and a screening with box office sales can still be deleted, the sale goes with it
 		adminScreenings.delete(screening.getId());

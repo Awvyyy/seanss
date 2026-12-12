@@ -26,6 +26,7 @@ COPY frontend/security-headers.conf /etc/nginx/snippets/
 COPY frontend/nginx.conf /etc/nginx/seanss.conf.template
 COPY --chmod=755 deploy/start-render.sh /usr/local/bin/start-render
 
+# Let Neon suspend between background cleanup runs. Booking requests enforce hold expiry themselves.
 ENV PORT=10000 \
     SERVER_ADDRESS=127.0.0.1 \
     SERVER_PORT=8080 \
@@ -34,6 +35,8 @@ ENV PORT=10000 \
     SERVER_TOMCAT_THREADS_MIN_SPARE=2 \
     SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5 \
     SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE=0 \
+    SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT=60000 \
+    BOOKING_EXPIRY_CHECK_SECONDS=1800 \
     JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xms64m -Xmx224m -Xss512k -XX:ReservedCodeCacheSize=48m"
 EXPOSE 10000
 STOPSIGNAL SIGTERM

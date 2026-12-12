@@ -16,6 +16,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 
 import ee.cinema.IntegrationTestBase;
 import ee.cinema.booking.BookingDtos.BookingView;
@@ -145,6 +146,11 @@ class BookingTest extends IntegrationTestBase {
 		jdbc.update("update bookings set expires_at = now() - interval '1 minute' where id = ?", first.id());
 		// even before the cleanup job runs, the map already shows it as free
 		assertThat(statusOf(screening, ids.getFirst(), null)).isEqualTo(SeatStatus.FREE);
+		Instant now = Instant.now();
+		assertThat(bookingRepository.findForAdmin(BookingStatus.EXPIRED, now, Pageable.unpaged()).map(Booking::getId))
+			.contains(first.id());
+		assertThat(bookingRepository.findForAdmin(BookingStatus.PENDING, now, Pageable.unpaged()).map(Booking::getId))
+			.doesNotContain(first.id());
 
 		bookingService.releaseExpiredHolds();
 		assertThat(bookingRepository.findById(first.id())).hasValueSatisfying(b -> assertThat(b.getStatus()).isEqualTo(BookingStatus.EXPIRED));
