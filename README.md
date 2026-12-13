@@ -12,7 +12,10 @@
 
 <br>
 
-<img src="docs/images/hero.jpg" alt="Seanss: the film page of Project Hail Mary with its showtimes on a laptop, the same showtimes and the seat map on two phones">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero.jpg">
+  <img src="docs/images/demo.webp" alt="A 30-second tour of Seanss in five steps: find a film in the search, pick a showtime, choose two seats, pay with a test card and see it go through, get the ticket with its QR code">
+</picture>
 
 </div>
 
@@ -173,10 +176,14 @@ cd frontend; $env:E2E_CHANNEL="msedge"; npm run e2e
 address (locally everything comes from the Docker gateway), so after many runs in a row restart the backend.
 
 The pictures in this README come from the running Docker copy: `readme-shots.mjs` signs in as the admin, takes the
-screenshots (the ticket, payment and door check get a made-up booking, so nothing is bought) and frames them:
+screenshots (the ticket, payment and door check get a made-up booking, so nothing is bought) and frames them.
+`readme-video.mjs` makes the loop on top: it records the same walk with the browser's own screencast, then edits it
+in the browser (title card, camera moves, captions, clicks) and packs the frames into an animated WebP, no ffmpeg
+needed. The booking and the payment in it are made up the same way. Visitors who ask their system for less motion
+get the still picture instead:
 
 ```powershell
-cd frontend; $env:E2E_CHANNEL="msedge"; node scripts/readme-shots.mjs
+cd frontend; $env:E2E_CHANNEL="msedge"; node scripts/readme-shots.mjs; node scripts/readme-video.mjs
 ```
 
 ## Configuration
@@ -278,9 +285,9 @@ frontend/
   src/api/            typed API client
   src/i18n/           et / en / ru dictionaries
   e2e/                Playwright purchase test
-  scripts/            source of public/og-image.png (the picture shown when the site is shared) and readme-shots.mjs
+  scripts/            source of public/og-image.png (the picture shown when the site is shared), readme-shots.mjs, readme-video.mjs
 docs/                 architecture, booking flow, and demo guide
-  images/             README pictures, made by frontend/scripts/readme-shots.mjs from the running site
+  images/             README pictures and the demo loop, made by frontend/scripts/readme-shots.mjs and readme-video.mjs
 ```
 
 ## API overview
