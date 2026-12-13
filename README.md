@@ -146,6 +146,7 @@ Screenings are generated for the next 14 days on startup and topped up every mid
 
 [GitHub Actions](https://github.com/Awvyyy/seanss/actions/workflows/ci.yml) runs the backend tests
 and the frontend lint and build checks on pushes to `main` and pull requests targeting `main`.
+A separate job starts the full Compose stack on the runner and runs the [purchase and refund test](frontend/e2e/purchase.spec.ts) in Chromium against a fresh local database.
 
 Backend tests start their own Postgres through Testcontainers, so Docker has to be running:
 
