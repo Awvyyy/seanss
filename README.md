@@ -6,7 +6,7 @@
 
 **Every screening in Tallinn cinemas in one place, and one way to book them all.**
 
-[seanss.eu](https://seanss.eu) · [How it works](docs/architecture.md) · [Design system](DESIGN.md)
+[seanss.eu](https://seanss.eu) · [How it works](docs/architecture.md) · [Design system](DESIGN.md) · [License](#license-and-credits)
 
 ![Java 25](https://img.shields.io/badge/Java-25-e2232f?style=flat-square&labelColor=1a1a20&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-e2232f?style=flat-square&labelColor=1a1a20&logo=springboot&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-e2232f?style=flat-square&labelColor=1a1a20&logo=react&logoColor=white) ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-e2232f?style=flat-square&labelColor=1a1a20&logo=typescript&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-e2232f?style=flat-square&labelColor=1a1a20&logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Compose-e2232f?style=flat-square&labelColor=1a1a20&logo=docker&logoColor=white) ![ET · EN · RU](https://img.shields.io/badge/UI-ET_·_EN_·_RU-d9a73e?style=flat-square&labelColor=1a1a20)
 
@@ -18,13 +18,9 @@
 
 <br>
 
-School project ("Cinema Project"): one place to see what's on in every Tallinn cinema, pick seats and buy a ticket.
-The films are real (2025–2026 releases, data and posters from [OMDb](https://www.omdbapi.com/));
-the cinemas, showtimes and payments are a demo.
-
-Film metadata comes from [OMDb by Brian Fritz](https://www.omdbapi.com/). OMDb publishes its content under
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The README screenshots are from the locally
-seeded demo and include film posters from the catalog.
+Seanss is a school project that lets you browse films, choose seats and try the full booking process
+in Estonian, English or Russian. The catalog features real films from 2025–2026. Cinemas, showtimes
+and payments are simulated. Use [test cards](#accounts-and-test-data) for checkout.
 
 ## A walk through it
 
@@ -147,6 +143,9 @@ Screenings are generated for the next 14 days on startup and topped up every mid
    ```
 
 ### Tests
+
+[GitHub Actions](https://github.com/Awvyyy/seanss/actions/workflows/ci.yml) runs the backend tests
+and the frontend lint and build checks on pushes to `main` and pull requests targeting `main`.
 
 Backend tests start their own Postgres through Testcontainers, so Docker has to be running:
 
@@ -299,3 +298,16 @@ Full list with request/response shapes is in Swagger.
 - Age ratings of the real films are mapped from the US ones (PG-13 -> MS-12, R -> K-16 and so on), not official
   Estonian ratings. The admin can change them.
 - Local titles are used only where the official Estonian or Russian title is known for sure.
+
+## License and credits
+
+The original Seanss source code and documentation are available under the [MIT License](LICENSE).
+Third-party materials are excluded from this grant.
+
+- The [demo catalog](backend/src/main/resources/db/migration/V4__real_movies.sql) uses film metadata
+  from [OMDb by Brian Fritz](https://www.omdbapi.com/), which publishes its content under
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The demo includes localized
+  titles and descriptions and maps age ratings to local categories.
+- Film posters, including those visible in the screenshots, belong to their respective rights holders.
+  Check reuse permissions before redistributing the artwork.
+- Third-party libraries, fonts and tools retain their own licenses.
