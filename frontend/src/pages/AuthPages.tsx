@@ -4,10 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { catalogApi } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
+import { SUPPORT_EMAIL } from '../utils/company'
 import { useLang } from '../i18n/useLang'
 import { addDays, tallinnToday } from '../utils/format'
 import { errorMessage } from '../utils/errors'
@@ -43,8 +44,9 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login(values.email.trim(), values.password)
-      navigate(from, { replace: true })
+      const me = await login(values.email.trim(), values.password)
+      // door staff come for the ticket check, not the billboard
+      navigate(from === '/' && me.role === 'STAFF' ? '/staff' : from, { replace: true })
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -60,9 +62,14 @@ export function LoginPage() {
       <form onSubmit={submit}>
         <Stack>
           <TextInput label={t('auth.email')} autoComplete="email" {...form.getInputProps('email')} />
-          <PasswordInput label={t('auth.password')} autoComplete="current-password" {...form.getInputProps('password')} />
+          <PasswordInput visibilityToggleButtonProps={{ 'aria-label': t('common.showPassword') }}
+            label={t('auth.password')} autoComplete="current-password" {...form.getInputProps('password')} />
           {error && <Alert color="red" icon={<IconAlertTriangle />}>{error}</Alert>}
           <Button type="submit" loading={submitting} fullWidth>{t('auth.login')}</Button>
+          {/* no reset flow yet: support does it by hand */}
+          <Text size="xs" c="dark.1" ta="center">
+            {t('auth.forgot')} <Anchor href={`mailto:${SUPPORT_EMAIL}`} size="xs">{SUPPORT_EMAIL}</Anchor>
+          </Text>
         </Stack>
       </form>
       <Text size="sm" ta="center">
@@ -108,14 +115,24 @@ export function RegisterPage() {
 
   return (
     <AuthCard title={t('auth.registerTitle')}>
+      {from.startsWith('/screenings') && (
+        <Alert icon={<IconInfoCircle />} color="blue" variant="light">{t('auth.registerToBook')}</Alert>
+      )}
       <form onSubmit={submit}>
         <Stack>
           <TextInput label={t('auth.fullName')} autoComplete="name" {...form.getInputProps('fullName')} />
           <TextInput label={t('auth.email')} autoComplete="email" {...form.getInputProps('email')} />
-          <PasswordInput label={t('auth.password')} description={t('auth.passwordHint')} autoComplete="new-password"
+          <PasswordInput visibilityToggleButtonProps={{ 'aria-label': t('common.showPassword') }}
+            label={t('auth.password')} description={t('auth.passwordHint')} autoComplete="new-password"
             {...form.getInputProps('password')} />
           {error && <Alert color="red" icon={<IconAlertTriangle />}>{error}</Alert>}
           <Button type="submit" loading={submitting} fullWidth>{t('auth.register')}</Button>
+          <Text size="xs" c="dark.1" ta="center">
+            <Trans i18nKey="auth.agree" components={{
+              terms: <Anchor component={Link} to="/terms" size="xs" />,
+              privacy: <Anchor component={Link} to="/privacy" size="xs" />,
+            }} />
+          </Text>
         </Stack>
       </form>
       <Text size="sm" ta="center">
@@ -148,7 +165,7 @@ function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       <div className="poster-wall" aria-hidden="true">
-        {[...posters, ...posters, ...posters].map((url, i) => <img key={i} src={url} alt="" />)}
+        {[...posters, ...posters, ...posters].map((url, i) => <img key={i} src={url} alt="" loading="lazy" decoding="async" />)}
       </div>
       <Center py={48} pos="relative" style={{ zIndex: 1 }}>
         <Card padding={36} w="100%" maw={440} shadow="xl" style={{ border: '1px solid var(--mantine-color-dark-5)' }}>

@@ -32,6 +32,16 @@ export function SeatMapView({ map, selected, onToggle, disabled }: Props) {
     if (v && v.scrollWidth > v.clientWidth) v.scrollLeft = (v.scrollWidth - v.clientWidth) / 2
   }, [map.screeningId])
 
+  // the legend names the price of each kind of seat, "from" when rows differ
+  const all = map.rows.flatMap((r) => r.seats)
+  const hasVip = all.some((s) => s.type === 'VIP')
+  const priceOf = (type: 'STANDARD' | 'VIP') => {
+    const prices = all.filter((s) => (s.type === 'VIP') === (type === 'VIP')).map((s) => s.priceCents)
+    if (prices.length === 0) return ''
+    const low = Math.min(...prices)
+    return low === Math.max(...prices) ? f.money(low) : t('movie.from', { price: f.money(low) })
+  }
+
   const bend = (d: number) => ({ '--bend': `${(-d * d * BEND).toFixed(1)}px` }) as CSSProperties
 
   return (
@@ -92,8 +102,8 @@ export function SeatMapView({ map, selected, onToggle, disabled }: Props) {
       </ScrollArea>
 
       <div className={classes.legend}>
-        <LegendItem className={classes.seat} label={t('seats.legendFree')} />
-        <LegendItem className={`${classes.seat} ${classes.vip}`} label={t('seats.legendVip')} />
+        <LegendItem className={classes.seat} label={t('seats.legendStandard', { price: priceOf('STANDARD') })} />
+        {hasVip && <LegendItem className={`${classes.seat} ${classes.vip}`} label={t('seats.legendVipPrice', { price: priceOf('VIP') })} />}
         <LegendItem className={`${classes.seat} ${classes.selected}`} label={t('seats.legendSelected')} />
         <LegendItem className={`${classes.seat} ${classes.taken}`} label={t('seats.legendTaken')}>
           <IconX size={11} stroke={2.5} aria-hidden="true" />

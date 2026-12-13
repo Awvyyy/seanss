@@ -90,7 +90,9 @@ export function StaffCheckPage() {
       <Grid gap={{ base: 'lg', md: 40 }}>
         <Grid.Col span={{ base: 12, md: 5 }}>
           <Stack gap="md">
+            {/* with no entrance picked a ticket for another cinema passes too, so that's said right here */}
             <Select label={t('staff.cinema')} placeholder={t('staff.anyCinema')} clearable value={door} onChange={chooseDoor}
+              description={door ? undefined : t('staff.anyCinemaHint')}
               data={(cinemas.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
               classNames={{ input: 'glass-input' }} />
             <form onSubmit={submit}>

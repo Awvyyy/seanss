@@ -70,7 +70,7 @@ export function AdminUsersPage() {
       ) : users.data.content.length === 0 ? <EmptyState title={t('admin.noUsers')} /> : (
         <>
           <Table.ScrollContainer minWidth={720}>
-            <Table striped verticalSpacing="xs">
+            <Table striped verticalSpacing="xs" className="admin-table">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('admin.customer')}</Table.Th>
@@ -109,7 +109,8 @@ export function AdminUsersPage() {
           </Table.ScrollContainer>
           {users.data.totalPages > 1 && (
             <Group justify="center">
-              <Pagination value={page} onChange={setPage} total={users.data.totalPages} />
+              <Pagination value={page} onChange={setPage} total={users.data.totalPages}
+                getControlProps={(control) => ({ 'aria-label': t(`common.${control}Page`) })} />
             </Group>
           )}
         </>

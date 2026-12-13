@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "app")
-// publicUrl = where people open the site (https://seanss.ee), used for links in the sitemap and link previews
+// publicUrl = where people open the site (https://seanss.eu), used for links in the sitemap and link previews
 public record AppProperties(Jwt jwt, Admin admin, Booking booking, Screening screening, Seed seed, Omdb omdb,
 		Posters posters, String publicUrl) {
 

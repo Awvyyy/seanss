@@ -1,4 +1,11 @@
 :root {
+  /* theme colors as bare rgb channels, for see-through shades: rgb(var(--ink-rgb) / 0.1) */
+  --ink-rgb: 237 237 242; /* dark.0 */
+  --ground-rgb: 14 14 18; /* dark.7 */
+  --card-rgb: 26 26 32; /* dark.6 */
+  --hover-rgb: 38 38 46; /* dark.5 */
+  --gold-rgb: 217 167 62; /* gold.6 */
+  --room-rgb: 11 11 14; /* the seat room, a shade under the page */
   --page: var(--mantine-color-dark-7);
   --raised: var(--mantine-color-dark-6);
   --raised-2: var(--mantine-color-dark-5);
@@ -17,6 +24,8 @@
 
 html {
   transition: --ambient 1100ms ease;
+  /* while the cookie notice is up (CookieNotice sets --cookie-space), focus and the page end stay clear of it */
+  scroll-padding-bottom: var(--cookie-space, 0px);
 }
 
 /* full-bleed backdrops use 100vw (counts the scrollbar) and get scaled up, so they stick out sideways.
@@ -33,6 +42,7 @@ body {
   isolation: isolate;
   font-feature-settings: 'ss01' on;
   -webkit-font-smoothing: antialiased;
+  padding-bottom: var(--cookie-space, 0px);
 }
 
 /* sits at the top of the page and scrolls away with it, like light spilling from the screen */
@@ -48,7 +58,7 @@ body::before {
 
 ::selection {
   background: var(--mantine-color-red-7);
-  color: #fff;
+  color: var(--mantine-color-white);
 }
 
 * {
@@ -62,6 +72,31 @@ a {
 :focus-visible {
   outline: 2px solid var(--mantine-color-red-4);
   outline-offset: 2px;
+}
+
+/* the page content takes focus after a route change. it isn't a control, so no ring around the whole page */
+#main:focus {
+  outline: none;
+}
+
+/* first Tab stop, out of sight until a keyboard lands on it */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 400;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--mantine-color-dark-0);
+  color: var(--mantine-color-dark-7);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .num {
@@ -203,6 +238,11 @@ a {
 .billboard .backdrop[data-ready] {
   opacity: 0.95;
   transform: scale(1);
+}
+
+/* home banner on first load: the first picture is the biggest thing on the page, no fade for it */
+.showcase[data-first] .backdrop {
+  transition: none;
 }
 
 .billboard .slide {
@@ -389,12 +429,12 @@ a {
   height: 4px;
   border-radius: 4px;
   overflow: hidden;
-  background: rgba(237, 237, 242, 0.24);
+  background: rgb(var(--ink-rgb) / 0.24);
   transition: width 400ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
 }
 
 .seg:hover .bar {
-  background: rgba(237, 237, 242, 0.42);
+  background: rgb(var(--ink-rgb) / 0.42);
 }
 
 .seg[aria-current] .bar {
@@ -456,8 +496,8 @@ a {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(14, 14, 18, 0.97) 0%, rgba(14, 14, 18, 0.9) 34%, rgba(14, 14, 18, 0.45) 64%, rgba(14, 14, 18, 0.25) 100%),
-    linear-gradient(0deg, rgba(14, 14, 18, 0.85) 0%, rgba(14, 14, 18, 0) 45%);
+    linear-gradient(90deg, rgb(var(--ground-rgb) / 0.97) 0%, rgb(var(--ground-rgb) / 0.9) 34%, rgb(var(--ground-rgb) / 0.45) 64%, rgb(var(--ground-rgb) / 0.25) 100%),
+    linear-gradient(0deg, rgb(var(--ground-rgb) / 0.85) 0%, rgb(var(--ground-rgb) / 0) 45%);
 }
 
 @media (max-width: 48em) {
@@ -471,7 +511,7 @@ a {
   }
 
   .billboard::before {
-    background: linear-gradient(180deg, rgba(14, 14, 18, 0.55) 0%, rgba(14, 14, 18, 0.94) 42%, #0e0e12 72%);
+    background: linear-gradient(180deg, rgb(var(--ground-rgb) / 0.55) 0%, rgb(var(--ground-rgb) / 0.94) 42%, var(--page) 72%);
   }
 }
 
@@ -514,7 +554,7 @@ a {
 
 .movie-hero::after {
   content: '';
-  background: linear-gradient(90deg, rgba(14, 14, 18, 0.82) 0%, rgba(14, 14, 18, 0.5) 55%, rgba(14, 14, 18, 0.25) 100%);
+  background: linear-gradient(90deg, rgb(var(--ground-rgb) / 0.82) 0%, rgb(var(--ground-rgb) / 0.5) 55%, rgb(var(--ground-rgb) / 0.25) 100%);
 }
 
 /* the hero is a positioned stacking context, so the faded tail would paint over whatever follows.
@@ -523,33 +563,48 @@ a {
   position: relative;
 }
 
-.movie-hero .credits {
-  border-top: 1px solid color-mix(in srgb, var(--film, var(--mantine-color-dark-4)) 30%, var(--mantine-color-dark-4));
+.film-facts {
+  border-top: 1px solid color-mix(in srgb, var(--ambient) 30%, var(--mantine-color-dark-4));
   padding-top: 20px;
 }
 
 /* inputs sitting on a film or a dim backdrop, like the door code field on the staff page */
 .glass-input {
-  background-color: rgba(26, 26, 32, 0.38);
-  border-color: rgba(237, 237, 242, 0.12);
+  background-color: rgb(var(--card-rgb) / 0.38);
+  border-color: rgb(var(--ink-rgb) / 0.12);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* sideways strip of posters, snaps to each one. the arrows in PosterRail replace the scrollbar.
    overflow-x also clips vertically, so the padding is room for the hover lift and the focus ring
-   and the negative margin pulls it back in line with the heading */
+   and the negative margin pulls it back in line with the heading. same inset on both ends, so a poster
+   never sits right against the clipped edge. the width is set so a whole number of posters fits plus 40% of the
+   next one: a clear peek that says there's more, never a 14px sliver that looks like a misalignment */
 .poster-rail {
+  --rail-n: 6;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 170px;
+  grid-auto-columns: calc((100% - var(--rail-n) * 20px) / (var(--rail-n) + 0.4));
   gap: 20px;
   overflow-x: auto;
-  padding: 8px 4px 6px;
-  margin: -8px -4px 0;
-  scroll-padding-inline: 4px;
+  padding: 8px 8px 6px;
+  margin: -8px -8px 0;
+  scroll-padding-inline: 8px;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+}
+
+@media (max-width: 75em) {
+  .poster-rail {
+    --rail-n: 5;
+  }
+}
+
+@media (max-width: 62em) {
+  .poster-rail {
+    --rail-n: 4;
+  }
 }
 
 @media (max-width: 48em) {
@@ -574,16 +629,16 @@ a {
   min-width: 84px;
   padding: 9px 12px 10px;
   border-radius: 14px;
-  background: rgba(26, 26, 32, 0.55);
-  border: 1px solid rgba(237, 237, 242, 0.1);
+  background: rgb(var(--card-rgb) / 0.55);
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .day-tile:hover {
-  background: rgba(38, 38, 46, 0.7);
-  border-color: rgba(237, 237, 242, 0.2);
+  background: rgb(var(--hover-rgb) / 0.7);
+  border-color: rgb(var(--ink-rgb) / 0.2);
 }
 
 .day-tile[data-empty] {
@@ -598,11 +653,11 @@ a {
 
 /* on the film page the day tiles sit on the film light too, a notch more see-through than on home */
 .film-schedule .day-tile:not([data-active], [data-empty]) {
-  background: rgba(26, 26, 32, 0.36);
+  background: rgb(var(--card-rgb) / 0.36);
 }
 
 .film-schedule .day-tile:not([data-active], [data-empty]):hover {
-  background: rgba(38, 38, 46, 0.55);
+  background: rgb(var(--hover-rgb) / 0.55);
 }
 
 /* how busy a day is, one dot per screening (max 5) */
@@ -621,7 +676,7 @@ a {
 }
 
 .day-dots[data-active] span {
-  background: #fff;
+  background: var(--mantine-color-white);
 }
 
 /* cinemas page: one plain section per cinema, hairlines between them */
@@ -663,10 +718,10 @@ a {
    with a flat dark page behind them blur does nothing. 82% dark keeps dark.2 text at 4.5:1 even with a
    white poster scrolled under it (menus are 78%, so anything secondary in them uses dark.1). no refraction / "liquid" tricks, those only render in chromium */
 .site-header {
-  background: rgba(14, 14, 18, 0.82);
+  background: rgb(var(--ground-rgb) / 0.82);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
   backdrop-filter: blur(22px) saturate(1.6);
-  border-bottom-color: rgba(237, 237, 242, 0.08);
+  border-bottom-color: rgb(var(--ink-rgb) / 0.08);
 }
 
 .mantine-Menu-dropdown,
@@ -674,41 +729,41 @@ a {
 .mantine-Combobox-dropdown,
 .mantine-Select-dropdown,
 .mantine-Notification-root {
-  background: rgba(26, 26, 32, 0.78);
+  background: rgb(var(--card-rgb) / 0.78);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
-  border-color: rgba(237, 237, 242, 0.1);
+  border-color: rgb(var(--ink-rgb) / 0.1);
 }
 
 /* search field in the glass header: see-through too, the header already does the blurring */
 .header-search-input {
-  background-color: rgba(237, 237, 242, 0.06);
-  border-color: rgba(237, 237, 242, 0.12);
+  background-color: rgb(var(--ink-rgb) / 0.06);
+  border-color: rgb(var(--ink-rgb) / 0.12);
 }
 
 /* secondary button next to a red one on a film backdrop, the film shows through it */
 .glass-btn {
-  background: rgba(237, 237, 242, 0.12);
-  border: 1px solid rgba(237, 237, 242, 0.16);
+  background: rgb(var(--ink-rgb) / 0.12);
+  border: 1px solid rgb(var(--ink-rgb) / 0.16);
   color: var(--mantine-color-dark-0);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .glass-btn:hover {
-  background: rgba(237, 237, 242, 0.2);
+  background: rgb(var(--ink-rgb) / 0.2);
 }
 
 /* showtimes on the billboard pick up the film's color instead of sitting on it as grey boxes */
 .billboard .time-btn {
-  background: rgba(14, 14, 18, 0.45);
-  border-color: rgba(237, 237, 242, 0.14);
+  background: rgb(var(--ground-rgb) / 0.45);
+  border-color: rgb(var(--ink-rgb) / 0.14);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
 }
 
 .billboard .time-btn:hover {
-  background: rgba(14, 14, 18, 0.62);
+  background: rgb(var(--ground-rgb) / 0.62);
   border-color: var(--accent);
 }
 
@@ -771,10 +826,14 @@ a {
   transform: rotate(-4deg) scale(1.15);
 }
 
+/* the tile has its poster shape before the picture arrives, so loading pictures don't push the wall around */
 .poster-wall img {
   width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
   border-radius: 8px;
   display: block;
+  background: rgb(var(--card-rgb));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -861,31 +920,37 @@ a {
 
 /* rows sitting on a film billboard (profile) go glass like the showtimes on the home one */
 .billboard .soon-row {
-  background: rgba(14, 14, 18, 0.45);
-  border-color: rgba(237, 237, 242, 0.14);
+  background: rgb(var(--ground-rgb) / 0.45);
+  border-color: rgb(var(--ink-rgb) / 0.14);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
 }
 
 .billboard .soon-row:hover {
-  background: rgba(14, 14, 18, 0.62);
+  background: rgb(var(--ground-rgb) / 0.62);
   border-color: var(--accent);
 }
 
 /* sidebar card on a film-lit page (seat picking): glass instead of a flat grey box */
 .glass-card {
   border-radius: var(--mantine-radius-lg);
-  background: rgba(26, 26, 32, 0.6);
-  border: 1px solid rgba(237, 237, 242, 0.08);
+  background: rgb(var(--card-rgb) / 0.6);
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
 }
 
 .picked-seat {
-  padding: 6px 4px 6px 12px;
+  padding: 2px 2px 2px 12px;
   border-radius: 10px;
-  background: rgba(237, 237, 242, 0.04);
-  border: 1px solid rgba(237, 237, 242, 0.08);
+  background: rgb(var(--ink-rgb) / 0.04);
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
+}
+
+/* reading text (legal pages, the film description): no lone word on the last line of a paragraph */
+.legal p,
+.movie-hero > p {
+  text-wrap: pretty;
 }
 
 /* cookie notice, bottom left so it never covers the toasts on the right */
@@ -900,19 +965,27 @@ a {
   max-width: 400px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: rgba(26, 26, 32, 0.86);
-  border: 1px solid rgba(237, 237, 242, 0.1);
+  background: rgb(var(--card-rgb) / 0.86);
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
   box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
 }
 
+/* phones: full width and as low as it gets, it covers the least of the page that way */
 @media (max-width: 48em) {
   .cookie-notice {
-    right: 12px;
-    left: 12px;
-    bottom: 12px;
+    right: 10px;
+    left: 10px;
+    bottom: 10px;
     max-width: none;
+    gap: 6px;
+    padding: 10px 12px 8px;
+  }
+
+  .cookie-notice p {
+    font-size: 13px;
+    line-height: 1.45;
   }
 }
 
@@ -962,18 +1035,18 @@ a {
 }
 
 .door-result[data-tone='ok'] {
-  background: rgba(47, 158, 68, 0.16);
-  border-color: rgba(81, 207, 102, 0.5);
+  background: color-mix(in srgb, var(--mantine-color-green-8) 16%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-green-5) 50%, transparent);
 }
 
 .door-result[data-tone='wait'] {
-  background: rgba(217, 167, 62, 0.13);
-  border-color: rgba(217, 167, 62, 0.5);
+  background: rgb(var(--gold-rgb) / 0.13);
+  border-color: rgb(var(--gold-rgb) / 0.5);
 }
 
 .door-result[data-tone='stop'] {
-  background: rgba(226, 35, 47, 0.15);
-  border-color: rgba(255, 107, 107, 0.5);
+  background: color-mix(in srgb, var(--mantine-color-red-6) 15%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-red-3) 50%, transparent);
 }
 
 /* each new answer lands with one short settle, so two "come in"s in a row still look like two */
@@ -1008,7 +1081,7 @@ a {
 
 .door-ticket {
   padding-top: 16px;
-  border-top: 1px solid rgba(237, 237, 242, 0.12);
+  border-top: 1px solid rgb(var(--ink-rgb) / 0.12);
 }
 
 .door-code {
@@ -1055,8 +1128,6 @@ a {
   }
 }
 
-/* stays on screen while the next day or filter loads, a bit faded and not clickable. the delay keeps
-   quick answers from blinking. last in the file so it wins over the transitions of what it sits on */
 /* day tile: weekday, then the date big with the month small beside it */
 .day-date {
   display: flex;
@@ -1065,10 +1136,9 @@ a {
   white-space: nowrap;
 }
 
+/* solid like a day: dashed already means "nothing on this day" */
 .day-more {
   gap: 4px;
-  border-style: dashed;
-  background: transparent;
   color: var(--mantine-color-dark-2);
 }
 
@@ -1083,390 +1153,429 @@ a {
   }
 }
 
+/* phones swipe the days: the strip runs to the screen edge, so the last tile is clearly cut by the screen
+   (a swipe hint) instead of ending a hair past the content edge. the first tile still lines up with the text */
+@media (max-width: 48em) {
+  .day-scroll {
+    margin-inline: calc(var(--mantine-spacing-md) * -1);
+  }
+
+  .day-scroll .day-row {
+    width: max-content;
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
 /* ---- film page schedule ---- */
 
 .first-cap::first-letter {
   text-transform: uppercase;
 }
 
-/* facts every screening of the day shares, said once next to the heading */
-.fact-tag {
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(237, 237, 242, 0.16);
-  color: var(--mantine-color-dark-0);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-.chip-row {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* room for the focus ring, overflow would clip it */
+/* cinema filter: one quiet segmented switch. the picked one is a grey step, never white or red,
+   so the red of the picked day stays the only loud thing in the header */
+.cinema-switch {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
   padding: 3px;
-  margin: -3px;
-}
-
-@media (min-width: 62em) {
-  .chip-row {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-}
-
-.filter-chip {
-  flex-shrink: 0;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(237, 237, 242, 0.14);
-  background: rgba(26, 26, 32, 0.38);
+  border-radius: 12px;
+  background: rgb(var(--card-rgb) / 0.55);
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
-  color: var(--mantine-color-dark-0);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cinema-opt {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mantine-color-dark-1);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.filter-chip:hover {
-  background: rgba(38, 38, 46, 0.6);
-  border-color: rgba(237, 237, 242, 0.24);
+/* inside the clipped strip, so the ring goes inwards */
+.cinema-opt:focus-visible {
+  outline-offset: -2px;
 }
 
-/* picked: light, not red. red stays with the selected day so the two don't compete */
-.filter-chip[aria-pressed='true'] {
-  background: var(--mantine-color-dark-0);
-  border-color: var(--mantine-color-dark-0);
-  color: var(--mantine-color-dark-7);
-  font-weight: 650;
+.cinema-opt:hover {
+  background: rgb(var(--ink-rgb) / 0.05);
+  color: var(--mantine-color-dark-0);
 }
 
-.filter-chip .count {
+.cinema-opt[aria-pressed='true'] {
+  background: var(--edge);
+  color: var(--mantine-color-dark-0);
+}
+
+.cinema-opt .count {
   margin-left: 6px;
   color: var(--mantine-color-dark-3);
   font-variant-numeric: tabular-nums;
 }
 
-.filter-chip[aria-pressed='true'] .count {
-  color: #54545e;
+.cinema-opt[aria-pressed='true'] .count {
+  color: var(--mantine-color-dark-2);
 }
 
-.filter-chip[data-empty]:not([aria-pressed='true']) {
+.cinema-opt[data-empty]:not([aria-pressed='true']) {
   color: var(--mantine-color-dark-3);
 }
 
-/* the day as a timeline: a lane per cinema, a block per screening as long as the film.
-   --hours (set inline) draws a hairline every hour */
-.timeline {
-  --label-w: 220px;
-  position: relative;
-  padding: 14px 24px 18px;
-  border-radius: 18px;
-  background: rgba(26, 26, 32, 0.36);
-  border: 1px solid rgba(237, 237, 242, 0.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.timeline-row {
+/* the day's screenings: the next one you can still get as a big film-lit card on the left,
+   the rest as rows on the right. one column below 62em, the card on top */
+.spotlight {
   display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px;
+  align-items: start;
 }
 
-.timeline-axis {
-  height: 30px;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--mantine-color-dark-3);
+.spotlight[data-layout='single'] {
+  grid-template-columns: minmax(0, 560px);
 }
 
-.timeline-hours {
-  position: relative;
-  height: 100%;
+.spotlight[data-layout='list'] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.timeline-hours > span {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
+@media (max-width: 62em) {
+  .spotlight,
+  .spotlight[data-layout='single'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* the lead: lit by the film like the billboard, its color washed over the whole card and the hairline tinted with it,
+   the time at billboard scale, one red action. 30% at the brightest corner is the most the palest accent the server
+   can pick (hsb 60/0.45/0.85) allows with dark.1 text still at 4.5:1 */
+.lead-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px 26px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ambient) 30%, var(--raised)) 0%,
+    color-mix(in srgb, var(--ambient) 17%, var(--raised)) 55%, color-mix(in srgb, var(--ambient) 9%, var(--raised)) 100%);
+  border: 1px solid color-mix(in srgb, var(--ambient) 42%, var(--edge));
+}
+
+/* the end time and, today, how soon it starts: always one line under the time, so the card reads the same every day */
+.lead-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
-.timeline-hours > span[data-edge='start'] {
-  transform: translate(0, -50%);
+.lead-until {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--mantine-color-dark-1);
 }
 
-.timeline-hours > span[data-edge='end'] {
-  transform: translate(-100%, -50%);
-}
-
-.timeline-hours > .timeline-now-pill {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--mantine-color-dark-0);
-  color: var(--mantine-color-dark-7);
-  font-weight: 750;
-}
-
-.timeline-lanes {
-  position: relative;
-  margin-top: 6px;
-}
-
-.timeline-lane {
-  border-top: 1px solid rgba(237, 237, 242, 0.08);
-}
-
-.timeline-cinema {
+.lead-where {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding-right: 16px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 20px;
+  font-weight: 700;
 }
 
-.timeline-track {
-  position: relative;
-  background-image: linear-gradient(to right, rgba(237, 237, 242, 0.06) 1px, transparent 1px);
-  background-size: calc(100% / var(--hours)) 100%;
+.lead-meta {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--mantine-color-dark-1);
 }
 
-.timeline-overlay {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--label-w);
-  right: 0;
-  pointer-events: none;
+.lead-seats {
+  margin-top: 22px;
 }
 
-.timeline-past {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: 6px 0 0 6px;
-  background: repeating-linear-gradient(135deg, rgba(14, 14, 18, 0.55) 0 5px, rgba(14, 14, 18, 0.2) 5px 10px);
+.lead-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
 }
 
-.timeline-now {
-  position: absolute;
-  top: -8px;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--mantine-color-dark-0);
-  z-index: 2;
+.lead-price {
+  font-size: 18px;
+  font-weight: 700;
 }
 
-/* one screening on the timeline. the bar along the bottom is how full the hall is */
-.slot {
-  position: absolute;
-  height: 60px;
-  box-sizing: border-box;
-  padding: 8px 12px 0;
-  border-radius: 10px;
-  background: rgba(237, 237, 242, 0.07);
-  border: 1px solid rgba(237, 237, 242, 0.16);
+@media (max-width: 48em) {
+  .lead-card {
+    padding: 20px 18px;
+  }
+
+  .lead-time {
+    font-size: 64px;
+  }
+
+  .lead-cta {
+    flex: 1 1 100%;
+  }
+}
+
+.rest-label {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--mantine-color-dark-1);
+}
+
+/* one of the other screenings: a row in the time-button material (--raised, --edge, hover = red edge).
+   the cinema column stops at 220px so the seats sit next to it instead of across the row */
+.slot-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 220px) minmax(112px, 1fr) auto;
+  grid-template-areas: 'time where seats price';
+  align-items: center;
+  column-gap: 16px;
+  min-height: 64px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--raised);
+  border: 1px solid var(--edge);
   color: var(--mantine-color-dark-0);
   text-decoration: none;
-  overflow: hidden;
-  container-type: inline-size;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-a.slot:hover,
-a.slot[data-expanded] {
+a.slot-row:hover,
+a.slot-row[data-expanded] {
   border-color: var(--accent);
-  background: rgba(237, 237, 242, 0.11);
+  background: var(--raised-2);
 }
 
-.slot[data-full] {
-  opacity: 0.5;
+/* sold out: no link, no price, a dashed edge and a grey time. the words stay readable */
+.slot-row[data-closed] {
+  background: transparent;
+  border-style: dashed;
 }
 
-.slot-time {
+.slot-row[data-closed] .row-time {
+  color: var(--mantine-color-dark-2);
+}
+
+.row-time {
+  grid-area: time;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
-.slot-time b {
-  font-size: 19px;
-  font-weight: 800;
+/* the end time under the start, 3D beside it */
+.row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dark-2);
 }
 
-.slot-end {
+.row-where {
+  grid-area: where;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-where b,
+.row-where small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.row-where b {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.row-where small {
   font-size: 12px;
   color: var(--mantine-color-dark-2);
 }
 
-.slot-meta {
-  display: flex;
+.row-seats {
+  grid-area: seats;
+  justify-self: start;
+  display: inline-flex;
   align-items: center;
-  margin-top: 2px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 13px;
   color: var(--mantine-color-dark-1);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.slot-meta[data-strong] {
+.row-meter {
+  flex: none;
+  width: 40px;
+  height: 4px;
+}
+
+/* few seats left or sold out: said in words, bright and bold */
+.row-seats[data-strong] {
   color: var(--mantine-color-dark-0);
-  font-weight: 700;
+  font-weight: 750;
 }
 
-.slot-meter {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: rgba(237, 237, 242, 0.12);
+.row-price {
+  grid-area: price;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
-.slot-meter > span,
-.seat-meter > span,
-.legend-meter > span {
+.row-seats-inline {
+  display: none;
+}
+
+.row-seats-inline[data-strong] {
+  color: var(--mantine-color-dark-0);
+  font-weight: 750;
+}
+
+/* phones: no seats column, the count joins the hall line; 3D goes under the time */
+@media (max-width: 48em) {
+  .slot-row {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas: 'time where price';
+    column-gap: 12px;
+    min-height: 60px;
+  }
+
+  .row-time {
+    font-size: 21px;
+  }
+
+  .row-end {
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .row-seats {
+    display: none;
+  }
+
+  .row-seats-inline {
+    display: inline;
+  }
+}
+
+/* 3D next to a time, the same gold word as on the poster cards */
+.lead-card .fmt,
+.slot-row .fmt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--mantine-color-gold-4);
+  letter-spacing: 0.04em;
+}
+
+/* the hover card of a screening: the hours and how full the hall is, on dark glass */
+.slot-pop {
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: rgb(var(--ground-rgb) / 0.9);
+  /* only facts, nothing to click: the pointer passes through to the row under it */
+  pointer-events: none;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.85);
+}
+
+.slot-pop-arrow {
+  background: rgb(var(--ground-rgb) / 0.96);
+  border-color: rgb(var(--ink-rgb) / 0.14);
+}
+
+.seat-meter {
+  border-radius: 3px;
+  background: rgb(var(--ink-rgb) / 0.12);
+  overflow: hidden;
+}
+
+.seat-meter > span {
   display: block;
   height: 100%;
   background: var(--mantine-color-dark-0);
 }
 
-.slot-seats-short {
-  display: none;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  padding-left: 6px;
-}
-
-@container (max-width: 160px) {
-  .slot-seats-long {
-    display: none;
-  }
-
-  .slot-seats-short {
-    display: inline-flex;
-  }
-}
-
-/* short films on a long day: the end time goes first */
-@container (max-width: 118px) {
-  .slot-end {
-    display: none;
-  }
-}
-
-/* the hover card of a screening. glass like the other menus, a notch darker for the button row */
-.slot-pop {
-  padding: 16px 18px 18px;
-  border-radius: 14px;
-  background: rgba(20, 20, 26, 0.86);
-  border: 1px solid rgba(237, 237, 242, 0.14);
-  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.85);
-}
-
-.slot-pop-arrow {
-  background: rgba(20, 20, 26, 0.96);
-  border-color: rgba(237, 237, 242, 0.14);
-}
-
-.seat-meter {
-  border-radius: 3px;
-  background: rgba(237, 237, 242, 0.12);
-  overflow: hidden;
-}
-
-.timeline-legend {
+/* the phone bar on the seats page: total and the button, floating over the map, above the cookie notice */
+.seats-bar {
+  position: fixed;
+  z-index: 150;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--cookie-space, 0px) + 12px);
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin-top: 12px;
-  font-size: 12px;
-  color: var(--mantine-color-dark-3);
-}
-
-.timeline-legend > span {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 16px;
+  background: rgb(var(--ground-rgb) / 0.88);
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.85);
+  animation: bar-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.legend-meter {
-  width: 28px;
-  height: 3px;
-  background: rgba(237, 237, 242, 0.12);
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
-.legend-meter > span {
-  width: 60%;
+/* phones: admin tables scroll sideways, the last column (actions, role, status) stays pinned to the right edge
+   so it's never off screen with no hint that it exists */
+@media (max-width: 48em) {
+  .admin-table :is(th, td):last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--mantine-color-body);
+    box-shadow: -12px 0 12px -8px rgb(0 0 0 / 0.7);
+  }
+
+  .admin-table tbody tr:nth-of-type(odd) td:last-child {
+    background-image: linear-gradient(var(--table-striped-color, transparent), var(--table-striped-color, transparent));
+  }
 }
 
-.legend-past {
-  width: 18px;
-  height: 12px;
-  border-radius: 3px;
-  background: repeating-linear-gradient(135deg, rgba(237, 237, 242, 0.25) 0 2px, transparent 2px 4px);
-}
-
-/* phones: the day as a list by time */
-.part-label {
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mantine-color-dark-2);
-}
-
-.slot-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 13px 16px 14px;
-  border-radius: 14px;
-  background: rgba(26, 26, 32, 0.42);
-  border: 1px solid rgba(237, 237, 242, 0.12);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  color: var(--mantine-color-dark-0);
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-a.slot-card:hover {
-  border-color: var(--accent);
-  background: rgba(38, 38, 46, 0.55);
-}
-
-.slot-card[data-full] {
-  opacity: 0.5;
-}
-
-.next-pill {
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--mantine-color-dark-0);
-  color: var(--mantine-color-dark-7);
-  font-size: 11px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
+/* stays on screen while the next day or filter loads, a bit faded and not clickable. the delay keeps
+   quick answers from blinking. last in the file so it wins over the transitions of what it sits on */
 [data-stale] {
   opacity: 0.55;
   pointer-events: none;

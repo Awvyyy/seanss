@@ -8,10 +8,14 @@ import { usePageMeta } from '../../utils/usePageMeta'
 
 export function AdminLayout() {
   const { t } = useTranslation()
-  usePageMeta(t('admin.title'))
   const navigate = useNavigate()
   const location = useLocation()
-  const tab = location.pathname.split('/')[2] ?? 'movies'
+  const [, , tab = 'movies', sub] = location.pathname.split('/')
+  // each tab names itself in the browser tab and the history list. set here and not in the pages,
+  // a parent's effect runs after its children's and would overwrite theirs
+  const part = tab === 'movies' && sub ? t(sub === 'new' ? 'admin.newMovie' : 'admin.editMovie')
+    : t(`admin.${tab as 'movies' | 'screenings' | 'bookings' | 'users'}`)
+  usePageMeta(`${part} · ${t('admin.title')}`)
 
   return (
     <Stack gap="lg">

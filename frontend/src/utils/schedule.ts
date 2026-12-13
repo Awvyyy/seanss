@@ -28,35 +28,6 @@ export function slotsOf(day: CinemaScreenings[], ymd: string, durationMin: numbe
   })).sort((a, b) => a.start - b.start)
 }
 
-// the same frame every day (10:00 to midnight) so the eye learns where evening is,
-// stretched only when something starts earlier or runs past midnight
-export function axisOf(slots: Slot[]) {
-  const from = Math.min(600, ...slots.map((s) => Math.floor(s.start / 60) * 60))
-  const to = Math.max(1440, ...slots.map((s) => Math.ceil(s.end / 60) * 60))
-  return { from, to }
-}
-
-// two halls of one cinema can overlap in time, those go on separate rows of its lane
-export function packRows(slots: Slot[]): Slot[][] {
-  const rows: { end: number; slots: Slot[] }[] = []
-  for (const slot of slots) {
-    const row = rows.find((r) => r.end + 10 <= slot.start)
-    if (row) {
-      row.slots.push(slot)
-      row.end = slot.end
-    } else {
-      rows.push({ end: slot.end, slots: [slot] })
-    }
-  }
-  return rows.map((r) => r.slots)
-}
-
-export type DayPart = 'morning' | 'afternoon' | 'evening'
-
-export const partOf = (minute: number): DayPart => (minute < 720 ? 'morning' : minute < 1080 ? 'afternoon' : 'evening')
-
-export const occupancy = (s: ScreeningBrief) => (s.seatsTotal > 0 ? 1 - s.seatsFree / s.seatsTotal : 0)
-
 export const almostFull = (s: ScreeningBrief) => s.seatsFree > 0 && s.seatsFree / s.seatsTotal < 0.15
 
 // one value when every screening of the day shares it, so it can be said once in the heading

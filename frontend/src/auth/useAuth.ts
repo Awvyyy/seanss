@@ -6,8 +6,8 @@ export interface AuthState {
   loading: boolean
   // true after the person logged out themselves (or deleted the account), false when a session just ran out
   signedOut: boolean
-  login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, fullName: string) => Promise<void>
+  login: (email: string, password: string) => Promise<User>
+  register: (email: string, password: string, fullName: string) => Promise<User>
   logout: () => void
   setUser: (user: User) => void
 }

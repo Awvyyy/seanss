@@ -1,14 +1,14 @@
 /* the hall: a dark room, the only light comes from the screen, tinted with the film's color.
    glass so the film light of the page header still glows through at the top */
 .room {
-  --screen-light: color-mix(in srgb, var(--film, #f1f1f5) 30%, #f1f1f5);
+  --screen-light: color-mix(in srgb, var(--film, var(--mantine-color-dark-0)) 30%, var(--mantine-color-dark-0));
   position: relative;
   padding: 26px 24px 24px;
   border-radius: 20px;
-  border: 1px solid rgba(237, 237, 242, 0.08);
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
   background:
-    radial-gradient(70% 38% at 50% 0%, color-mix(in srgb, var(--film, #f1f1f5) 14%, transparent), transparent 75%),
-    rgba(10, 10, 13, 0.74);
+    radial-gradient(70% 38% at 50% 0%, color-mix(in srgb, var(--film, var(--mantine-color-dark-0)) 14%, transparent), transparent 75%),
+    rgb(var(--room-rgb) / 0.74);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
 }
@@ -99,14 +99,23 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: #0b0b0e;
-    box-shadow: 8px 0 8px -4px #0b0b0e;
+    /* a solid block as tall as the row and its gaps, straight (no bend), with a fade on the inner side:
+       a seat sliding under it disappears whole instead of peeking out above and below the number */
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    margin-block: -4px;
+    transform: none;
+    background: rgb(var(--room-rgb));
+    box-shadow: 12px 0 10px -4px rgb(var(--room-rgb));
   }
 
   .rowLabel:last-child {
     left: auto;
     right: 0;
-    box-shadow: -8px 0 8px -4px #0b0b0e;
+    box-shadow: -12px 0 10px -4px rgb(var(--room-rgb));
   }
 }
 
@@ -124,8 +133,8 @@
   height: 30px;
   padding: 0;
   border-radius: 10px 10px 6px 6px;
-  border: 1px solid rgba(237, 237, 242, 0.1);
-  background: linear-gradient(180deg, #34343e 0%, #26262e 100%);
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  background: linear-gradient(180deg, var(--mantine-color-dark-4) 0%, var(--mantine-color-dark-5) 100%);
   color: var(--mantine-color-dark-1);
   font: 600 11px / 1 inherit;
   font-variant-numeric: tabular-nums;
@@ -137,19 +146,20 @@
 
 .seat:hover:not(:disabled) {
   border-color: var(--mantine-color-red-5);
-  background: linear-gradient(180deg, #44444f 0%, #30303a 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mantine-color-dark-4), var(--mantine-color-dark-0) 8%) 0%,
+    color-mix(in srgb, var(--mantine-color-dark-5), var(--mantine-color-dark-0) 6%) 100%);
   color: var(--mantine-color-dark-0);
   transform: translateY(calc(var(--bend, 0px) - 2px));
 }
 
 .vip {
-  border-color: rgba(217, 167, 62, 0.8);
-  background: linear-gradient(180deg, rgba(217, 167, 62, 0.26) 0%, rgba(217, 167, 62, 0.1) 100%);
+  border-color: rgb(var(--gold-rgb) / 0.8);
+  background: linear-gradient(180deg, rgb(var(--gold-rgb) / 0.26) 0%, rgb(var(--gold-rgb) / 0.1) 100%);
   color: var(--mantine-color-gold-2);
 }
 
 .vip:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(217, 167, 62, 0.38) 0%, rgba(217, 167, 62, 0.16) 100%);
+  background: linear-gradient(180deg, rgb(var(--gold-rgb) / 0.38) 0%, rgb(var(--gold-rgb) / 0.16) 100%);
 }
 
 .selected,
@@ -157,13 +167,13 @@
 .selected:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--mantine-color-red-5) 0%, var(--mantine-color-red-7) 100%);
   border-color: var(--mantine-color-red-5);
-  color: #fff;
+  color: var(--mantine-color-white);
   box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.8);
 }
 
 /* an x, not just a darker shade: taken has to read without color */
 .taken {
-  background: #0b0b0e;
+  background: rgb(var(--room-rgb));
   border-color: var(--mantine-color-dark-4);
   color: var(--mantine-color-dark-3);
   cursor: not-allowed;

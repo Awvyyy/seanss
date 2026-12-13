@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSignedOut(false)
     // seat maps etc look different for a logged in user, refetch everything
     queryClient.invalidateQueries()
+    return res.user
   }, [queryClient])
 
   const value = useMemo<AuthState>(() => ({

@@ -56,6 +56,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			      and b.status = ee.cinema.booking.BookingStatus.PENDING and b.expiresAt <= :now))
 			""";
 
+	// the admin search box: a booking number, a piece of the ticket code or of the customer's email
+	String ADMIN_BOOKING_SEARCH = """
+			  and (:pattern is null or b.id = :id
+			    or lower(b.user.email) like :pattern escape '\\'
+			    or lower(b.ticketCode) like :pattern escape '\\')
+			""";
+
 	@Query(value = """
 			select b from Booking b
 			join fetch b.user
@@ -63,10 +70,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			join fetch s.movie
 			join fetch s.hall h
 			join fetch h.cinema
-			""" + ADMIN_BOOKING_FILTER, countQuery = """
+			""" + ADMIN_BOOKING_FILTER + ADMIN_BOOKING_SEARCH, countQuery = """
 				select count(b) from Booking b
-				""" + ADMIN_BOOKING_FILTER)
-	Page<Booking> findForAdmin(BookingStatus status, Instant now, Pageable pageable);
+				""" + ADMIN_BOOKING_FILTER + ADMIN_BOOKING_SEARCH)
+	Page<Booking> searchForAdmin(BookingStatus status, String pattern, long id, Instant now, Pageable pageable);
+
+	default Page<Booking> findForAdmin(BookingStatus status, Instant now, Pageable pageable) {
+		return searchForAdmin(status, null, -1, now, pageable);
+	}
 
 	// [userId, count] rows
 	@Query("""

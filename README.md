@@ -196,7 +196,7 @@ Public: `GET /api/movies`, `/api/movies/search?q=`, `/api/movies/{id}`, `/api/mo
 Auth: `POST /api/auth/register`, `/api/auth/login`, `GET /api/auth/me`.
 Logged in: `POST /api/bookings`, `GET /api/bookings/my`, `/api/bookings/{id}`, `POST /api/bookings/{id}/pay`, `/refund`, `DELETE /api/bookings/{id}`, `PUT /api/users/me`, `/api/users/me/password`, `GET /api/users/me/export` (all your data as JSON), `POST /api/users/me/delete` (with the password).
 Door staff and admins: `POST /api/staff/tickets/check` (QR text, uuid or the 8 printed characters; answers ADMIT, ALREADY_USED, NOT_VALID, WRONG_CINEMA, TOO_EARLY, ENDED or NOT_FOUND).
-Admin: `/api/admin/movies`, `/api/admin/movies/omdb?query=`, `/api/admin/screenings`, `/api/admin/halls`, `/api/admin/bookings`, `/api/admin/users`, `PUT /api/admin/users/{id}/role`.
+Admin: `/api/admin/movies`, `/api/admin/movies/omdb?query=`, `/api/admin/screenings`, `/api/admin/halls`, `/api/admin/bookings?status=&q=` (q: booking number, ticket code or email), `/api/admin/users?q=&role=`, `PUT /api/admin/users/{id}/role`.
 SEO: `/robots.txt`, `/sitemap.xml` and `/api/seo/share?path=` (what link preview bots get instead of the app).
 
 Full list with request/response shapes is in Swagger.

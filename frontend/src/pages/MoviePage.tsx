@@ -56,11 +56,12 @@ export function MoviePage() {
   const m = movie.data
 
   return (
-    <Stack gap={56}>
+    <Stack gap={48}>
       <MovieHero movie={m} date={date} />
       <FilmSchedule movie={m} date={date} cinemaId={cinemaId}
         onDate={(d) => setParam('date', d)} onCinema={(c) => setParam('cinema', c)} />
-      <MoreFilms current={m} date={date} />
+      <FilmFacts movie={m} />
+      <MoreFilms current={m} date={date} cinemaId={cinemaId} />
     </Stack>
   )
 }
@@ -70,7 +71,6 @@ function MovieHero({ movie: m, date }: { movie: MovieDetails; date: string }) {
   const f = useFormat()
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)') ?? false
   const year = m.releaseDate?.slice(0, 4)
-  const originalLanguage = t(`languages.${m.originalLanguage as MovieLanguage}`, { defaultValue: m.originalLanguage })
   // OMDb has no trailers, so we search youtube instead of making up a link
   const trailer = m.trailerUrl
     ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.originalTitle} ${year ?? ''} trailer`)}`
@@ -109,21 +109,29 @@ function MovieHero({ movie: m, date }: { movie: MovieDetails; date: string }) {
         </Stack>
       </Group>
       <Text c="dark.0" fz={15} lh={1.6} hiddenFrom="sm" mt="lg">{m.description}</Text>
-
-      <Grid className="credits" gap="lg" mt={40}>
-        {m.director && <Grid.Col span={{ base: 12, xs: 6, md: 3 }}><Fact label={t('movie.director')} value={m.director} /></Grid.Col>}
-        {m.cast && <Grid.Col span={{ base: 12, xs: 6, md: 5 }}><Fact label={t('movie.cast')} value={m.cast} /></Grid.Col>}
-        {m.releaseDate && (
-          <Grid.Col span={{ base: 6, md: 2 }}><Fact label={t('movie.released')} value={f.plainDate(m.releaseDate)} /></Grid.Col>
-        )}
-        <Grid.Col span={{ base: 6, md: 2 }}><Fact label={t('movie.originalLanguage')} value={originalLanguage} /></Grid.Col>
-      </Grid>
     </section>
   )
 }
 
+// director, cast and the rest: worth knowing, not what you came for, so it waits under the showtimes
+function FilmFacts({ movie: m }: { movie: MovieDetails }) {
+  const { t } = useTranslation()
+  const f = useFormat()
+  const originalLanguage = t(`languages.${m.originalLanguage as MovieLanguage}`, { defaultValue: m.originalLanguage })
+  return (
+    <Grid className="film-facts" gap="lg">
+      {m.director && <Grid.Col span={{ base: 12, xs: 6, md: 3 }}><Fact label={t('movie.director')} value={m.director} /></Grid.Col>}
+      {m.cast && <Grid.Col span={{ base: 12, xs: 6, md: 5 }}><Fact label={t('movie.cast')} value={m.cast} /></Grid.Col>}
+      {m.releaseDate && (
+        <Grid.Col span={{ base: 6, md: 2 }}><Fact label={t('movie.released')} value={f.plainDate(m.releaseDate)} /></Grid.Col>
+      )}
+      <Grid.Col span={{ base: 6, md: 2 }}><Fact label={t('movie.originalLanguage')} value={originalLanguage} /></Grid.Col>
+    </Grid>
+  )
+}
+
 // other films that day, ones sharing a genre with this one go first
-function MoreFilms({ current, date }: { current: MovieDetails; date: string }) {
+function MoreFilms({ current, date, cinemaId }: { current: MovieDetails; date: string; cinemaId: string | null }) {
   const { t } = useTranslation()
   const lang = useLang()
   const list = useQuery({
@@ -139,16 +147,17 @@ function MoreFilms({ current, date }: { current: MovieDetails; date: string }) {
 
   return (
     <PosterRail heading={<Title order={2} fz={28}>{t('movie.more')}</Title>}>
-      {others.map((m) => <MoreFilm key={m.id} movie={m} date={date} />)}
+      {others.map((m) => <MoreFilm key={m.id} movie={m} date={date} cinemaId={cinemaId} />)}
     </PosterRail>
   )
 }
 
-function MoreFilm({ movie: m, date }: { movie: MovieCard; date: string }) {
+// the picked cinema comes along, the next film opens on the same day at the same place
+function MoreFilm({ movie: m, date, cinemaId }: { movie: MovieCard; date: string; cinemaId: string | null }) {
   const f = useFormat()
   const prefetch = usePrefetchFilm(m.id, date)
   return (
-    <Link to={`/movies/${m.id}?date=${date}`} className="rail-item" {...prefetch}>
+    <Link to={`/movies/${m.id}?date=${date}${cinemaId ? `&cinema=${cinemaId}` : ''}`} className="rail-item" {...prefetch}>
       <div className="poster-link"><Poster url={m.posterUrl} title={m.title} radius={10} /></div>
       <Text fw={650} fz={15} lh={1.3} lineClamp={2} mt={10}>{m.title}</Text>
       <Group gap={8} wrap="nowrap" mt={4}>

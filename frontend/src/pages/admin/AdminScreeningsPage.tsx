@@ -73,7 +73,7 @@ export function AdminScreeningsPage() {
         <ErrorState error={screenings.error} onRetry={() => screenings.refetch()} />
       ) : screenings.data.length === 0 ? <EmptyState title={t('admin.noScreenings')} /> : (
         <Table.ScrollContainer minWidth={860}>
-          <Table striped highlightOnHover verticalSpacing="xs">
+          <Table striped highlightOnHover verticalSpacing="xs" className="admin-table">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>{t('admin.time')}</Table.Th>
@@ -88,7 +88,7 @@ export function AdminScreeningsPage() {
             <Table.Tbody>
               {screenings.data.map((s) => (
                 <Table.Tr key={s.id}>
-                  <Table.Td>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
                     <Group gap={6} wrap="nowrap">
                       <Text fw={700}>{f.time(s.startsAt)}</Text>
                       <Text size="xs" c="dimmed">– {f.time(s.endsAt)}</Text>
@@ -106,7 +106,8 @@ export function AdminScreeningsPage() {
                   <Table.Td>{f.money(s.basePriceCents)}</Table.Td>
                   <Table.Td>
                     <Text size="xs">{s.soldSeats} / {s.totalSeats}</Text>
-                    <Progress value={s.totalSeats ? (s.soldSeats / s.totalSeats) * 100 : 0} size="sm" />
+                    <Progress value={s.totalSeats ? Math.round((s.soldSeats / s.totalSeats) * 100) : 0} size="sm" color="dark.1"
+                      aria-label={t('admin.sold')} />
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4} wrap="nowrap">

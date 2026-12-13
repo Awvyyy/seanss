@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { Lang } from '../i18n'
 import { currentLang } from '../i18n'
@@ -30,6 +31,13 @@ export function toYmd(iso: string): string {
 export function useFormat() {
   const { t } = useTranslation()
   const locale = LOCALES[currentLang()]
+  // "2 h", not "2 h 0 min"
+  const duration = (min: number) => {
+    const h = Math.floor(min / 60)
+    const m = min % 60
+    if (h === 0) return t('common.minutes', { m })
+    return m === 0 ? t('common.hoursOnly', { h }) : t('common.hours', { h, m })
+  }
 
   return {
     money: (cents: number) =>
@@ -56,11 +64,9 @@ export function useFormat() {
     plainDate: (ymd: string) =>
       new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
         .format(new Date(`${ymd}T12:00:00Z`)),
-    duration: (min: number) => {
-      const h = Math.floor(min / 60)
-      const m = min % 60
-      return h > 0 ? t('common.hours', { h, m }) : t('common.minutes', { m })
-    },
+    duration: (min: number) => duration(min),
+    // how soon something starts: a few hours away the minutes are noise, so it rounds to the hour
+    countdown: (min: number) => duration(min > 180 ? Math.round(min / 60) * 60 : min),
   }
 }
 
@@ -69,4 +75,13 @@ export const shortCinema = (name: string) => name.replace(/^Kino\s+/i, '')
 
 export function formatLanguages(codes: string[]): string {
   return codes.map((c) => c.toUpperCase()).join(', ')
+}
+
+// "English audio", "ET, RU subtitles": the same words everywhere a screening's languages show up
+export function audioOf(code: string, t: TFunction) {
+  return t('schedule.audio', { lang: t(`languages.${code}` as 'languages.en', { defaultValue: code.toUpperCase() }) })
+}
+
+export function subtitlesOf(codes: string[], t: TFunction) {
+  return codes.length > 0 ? t('schedule.subtitles', { langs: formatLanguages(codes) }) : t('schedule.noSubtitles')
 }

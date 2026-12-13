@@ -105,26 +105,26 @@ export function HomePage() {
         <DayPicker value={date} onChange={pickDay} todayOver={todayOver} />
         <Grid gap="sm">
           <Grid.Col span={{ base: 12, md: 4 }}>
-            <TextInput leftSection={<IconSearch size={16} />} placeholder={t('home.search')} value={search}
+            <TextInput leftSection={<IconSearch size={16} />} placeholder={t('home.search')} aria-label={t('home.search')} value={search}
               onChange={(e) => {
                 setSearch(e.currentTarget.value)
                 updateSearch(e.currentTarget.value)
               }} />
           </Grid.Col>
           <Grid.Col span={{ base: 6, md: 2 }}>
-            <Select placeholder={t('home.allCinemas')} clearable value={cinemaId} onChange={(v) => update('cinema', v)}
+            <Select placeholder={t('home.allCinemas')} aria-label={t('home.cinema')} clearable value={cinemaId} onChange={(v) => update('cinema', v)}
               data={(cinemas.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
           </Grid.Col>
           <Grid.Col span={{ base: 6, md: 2 }}>
-            <Select placeholder={t('home.allGenres')} clearable value={genre} onChange={(v) => update('genre', v)}
+            <Select placeholder={t('home.allGenres')} aria-label={t('home.genre')} clearable value={genre} onChange={(v) => update('genre', v)}
               data={GENRES.map((g) => ({ value: g, label: t(`genres.${g}`) }))} />
           </Grid.Col>
           <Grid.Col span={{ base: 6, md: 2 }}>
-            <Select placeholder={t('home.anyLanguage')} clearable value={language} onChange={(v) => update('lang', v)}
+            <Select placeholder={t('home.anyLanguage')} aria-label={t('home.language')} clearable value={language} onChange={(v) => update('lang', v)}
               data={(['et', 'en', 'ru'] as const).map((l) => ({ value: l, label: t(`languages.${l}`) }))} />
           </Grid.Col>
           <Grid.Col span={{ base: 6, md: 2 }}>
-            <Select placeholder={t('home.format')} clearable value={format} onChange={(v) => update('format', v)}
+            <Select placeholder={t('home.anyFormat')} aria-label={t('home.format')} clearable value={format} onChange={(v) => update('format', v)}
               data={[{ value: 'TWO_D', label: '2D' }, { value: 'THREE_D', label: '3D' }]} />
           </Grid.Col>
         </Grid>

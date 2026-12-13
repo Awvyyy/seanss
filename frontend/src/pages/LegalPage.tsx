@@ -5,14 +5,15 @@ import { usePageMeta } from '../utils/usePageMeta'
 
 export type LegalDoc = 'terms' | 'privacy' | 'cookies'
 
-// terms, privacy and cookies share one plain reading layout, the texts live in the dictionaries
+// terms, privacy and cookies share one plain reading layout, the texts live in the dictionaries.
+// 600px keeps a line around 75 characters, any wider and the eye loses its place going back
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   const { t } = useTranslation()
   usePageMeta(t(`legal.${doc}.title`))
   const sections = t(`legal.${doc}.sections`, { returnObjects: true }) as { title: string; text: string }[]
 
   return (
-    <Stack component="article" gap={28} maw={720} w="100%" mx="auto" py={16}>
+    <Stack component="article" className="legal" gap={28} maw={600} w="100%" mx="auto" py={16}>
       <Stack gap={8}>
         <Title order={1} className="title-xl" fz={{ base: 34, sm: 44 }}>{t(`legal.${doc}.title`)}</Title>
         <Text size="sm" c="dark.2">{t('legal.updated')}</Text>

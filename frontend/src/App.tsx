@@ -2,7 +2,6 @@ import { lazy, useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { RequireAdmin, RequireAuth, RequireStaff } from './auth/guards'
 import { Layout } from './components/Layout'
-import { CinemasPage } from './pages/CinemasPage'
 import { HomePage } from './pages/HomePage'
 import { MoviePage } from './pages/MoviePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -17,6 +16,7 @@ const SeatsPage = lazy(() => loadSeats().then((m) => ({ default: m.SeatsPage }))
 const LoginPage = lazy(() => loadAuth().then((m) => ({ default: m.LoginPage })))
 const RegisterPage = lazy(() => loadAuth().then((m) => ({ default: m.RegisterPage })))
 const CheckoutPage = lazy(() => loadCheckout().then((m) => ({ default: m.CheckoutPage })))
+const CinemasPage = lazy(() => import('./pages/CinemasPage').then((m) => ({ default: m.CinemasPage })))
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })))
 const MyTicketsPage = lazy(() => import('./pages/MyTicketsPage').then((m) => ({ default: m.MyTicketsPage })))
 const TicketPage = lazy(() => import('./pages/TicketPage').then((m) => ({ default: m.TicketPage })))

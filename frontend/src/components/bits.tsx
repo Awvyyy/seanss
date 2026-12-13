@@ -1,12 +1,14 @@
-import { ActionIcon, Badge, Box, Group, ScrollArea, Stack, Stepper, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  ActionIcon, Badge, Box, Group, ScrollArea, Stack, Stepper, Text, Tooltip, UnstyledButton, VisuallyHidden,
+} from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconPhoto, IconStarFilled } from '@tabler/icons-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { BookingStatus, ScreeningFormat } from '../api/types'
-import { addDays, formatLanguages, localeOf, tallinnToday, useFormat } from '../utils/format'
+import { addDays, audioOf, localeOf, subtitlesOf, tallinnToday, useFormat } from '../utils/format'
 import { useImageReady } from '../utils/useImageReady'
 
 const AGE_COLORS: Record<string, string> = {
@@ -49,12 +51,7 @@ export function StatusBadge({ status }: { status: BookingStatus }) {
 
 export function LanguageLine({ language, subtitles }: { language: string; subtitles: string[] }) {
   const { t } = useTranslation()
-  return (
-    <Text size="xs" c="dark.2">
-      {t('movie.audio')}: {language.toUpperCase()}
-      {subtitles.length > 0 && ` · ${t('movie.subtitles')}: ${formatLanguages(subtitles)}`}
-    </Text>
-  )
+  return <Text size="xs" c="dark.2">{audioOf(language, t)} · {subtitlesOf(subtitles, t)}</Text>
 }
 
 export function Poster({ url, title, radius = 10, className, eager }: {
@@ -169,9 +166,28 @@ export function DayPicker({ value, onChange, days = 7, more = 0, counts, todayOv
   // a link straight to a later day opens them too
   const expanded = more > 0 && (opened || value >= addDays(today, days))
   const list = Array.from({ length: days + (expanded ? more : 0) }, (_, i) => addDays(today, i))
+  // a link to a day past the strip still gets its own (picked) tile, so the page always shows where you are
+  if (value > list[list.length - 1]) list.push(value)
+  // the dots only earn their place when days clearly differ (one or two screenings next to five).
+  // four dots here and five there under every day is just noise. empty days have their own dashed look.
+  // the row of dots stays, empty, so the tiles keep their height
+  const busy = counts ? list.map((ymd) => Math.min(counts[ymd] ?? 0, 5)).filter((n) => n > 0) : []
+  const dotsVary = busy.length > 1 && Math.max(...busy) - Math.min(...busy) >= 2
   const weekday = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short' })
   const month = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short' })
   const date = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' })
+
+  // a picked day half off the edge (phones, later days) scrolls into the strip. sideways only, the page stays put
+  const viewport = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = viewport.current
+    const tile = strip?.querySelector<HTMLElement>('[data-active]')
+    if (!strip || !tile) return
+    const box = strip.getBoundingClientRect()
+    const at = tile.getBoundingClientRect()
+    if (at.left < box.left) strip.scrollLeft -= box.left - at.left + 16
+    else if (at.right > box.right) strip.scrollLeft += at.right - box.right + 16
+  }, [value, list.length])
 
   const openMore = () => {
     setOpened(true)
@@ -180,7 +196,7 @@ export function DayPicker({ value, onChange, days = 7, more = 0, counts, todayOv
   }
 
   return (
-    <ScrollArea type="never">
+    <ScrollArea type="never" className="day-scroll" viewportRef={viewport}>
       <Group gap={8} pb={2} className="day-row">
         {list.map((ymd, i) => {
           const d = new Date(`${ymd}T12:00:00Z`)
@@ -201,7 +217,7 @@ export function DayPicker({ value, onChange, days = 7, more = 0, counts, todayOv
               </span>
               {count !== null && (
                 <span className="day-dots" aria-hidden="true" data-active={active || undefined}>
-                  {Array.from({ length: Math.min(count, 5) }, (_, k) => <span key={k} />)}
+                  {dotsVary && Array.from({ length: Math.min(count, 5) }, (_, k) => <span key={k} />)}
                 </span>
               )}
             </UnstyledButton>
@@ -218,13 +234,18 @@ export function DayPicker({ value, onChange, days = 7, more = 0, counts, todayOv
   )
 }
 
+// mantine draws the steps as buttons that do nothing and never says which one you're on,
+// so screen readers get one plain sentence instead and the drawing is hidden from them
 export function PurchaseSteps({ active }: { active: 0 | 1 | 2 | 3 }) {
   const { t } = useTranslation()
+  const names = [t('steps.seats'), t('steps.payment'), t('steps.ticket')]
+  const step = Math.min(active, 2)
   return (
-    <Stepper active={active} size="xs" color="red" iconSize={26} allowNextStepsSelect={false} maw={520}>
-      <Stepper.Step label={t('steps.seats')} />
-      <Stepper.Step label={t('steps.payment')} />
-      <Stepper.Step label={t('steps.ticket')} />
-    </Stepper>
+    <>
+      <VisuallyHidden>{t('steps.current', { step: step + 1, name: names[step] })}</VisuallyHidden>
+      <Stepper active={active} size="xs" color="red" iconSize={26} allowNextStepsSelect={false} maw={520} aria-hidden>
+        {names.map((name) => <Stepper.Step key={name} label={name} />)}
+      </Stepper>
+    </>
   )
 }

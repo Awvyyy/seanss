@@ -25,14 +25,18 @@ export function errorMessage(err: unknown): string {
 // toasts get a status icon instead of mantine's colored stripe down the left edge
 const icon = (Icon: typeof IconCheck) => createElement(Icon, { size: 16, stroke: 2.4 })
 
+// mantine's close x has no name of its own, a screen reader would just say "button"
+const show = (color: string, Icon: typeof IconCheck, message: string) =>
+  notifications.show({ color, icon: icon(Icon), message, closeButtonProps: { 'aria-label': i18n.t('common.close') } })
+
 export function notifyError(err: unknown) {
-  notifications.show({ color: 'red', icon: icon(IconX), message: errorMessage(err) })
+  show('red', IconX, errorMessage(err))
 }
 
 export function notifySuccess(message: string) {
-  notifications.show({ color: 'green', icon: icon(IconCheck), message })
+  show('green', IconCheck, message)
 }
 
 export function notifyWarning(message: string) {
-  notifications.show({ color: 'orange', icon: icon(IconAlertTriangle), message })
+  show('orange', IconAlertTriangle, message)
 }

@@ -1,4 +1,6 @@
-import { Group, Pagination, Select, Stack, Table, Text } from '@mantine/core'
+import { Group, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { IconSearch } from '@tabler/icons-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +10,7 @@ import { StatusBadge } from '../../components/bits'
 import { EmptyState, ErrorState, PageLoader } from '../../components/PageState'
 import { useLang } from '../../i18n/useLang'
 import { useFormat } from '../../utils/format'
+import { seatsByRow } from '../../utils/seats'
 
 const STATUSES: BookingStatus[] = ['PENDING', 'PAID', 'REFUNDED', 'EXPIRED', 'CANCELLED']
 
@@ -17,17 +20,22 @@ export function AdminBookingsPage() {
   const lang = useLang()
   const [status, setStatus] = useState<BookingStatus | null>(null)
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [q] = useDebouncedValue(search.trim(), 250)
 
   const bookings = useQuery({
-    queryKey: ['admin-bookings', status, page, lang],
-    queryFn: () => adminApi.bookings({ status, page: page - 1, size: 20 }),
+    queryKey: ['admin-bookings', status, q, page, lang],
+    queryFn: () => adminApi.bookings({ status, q, page: page - 1, size: 20 }),
     placeholderData: keepPreviousData,
   })
 
   return (
     <Stack gap="md">
       <Group>
-        <Select w={240} placeholder={t('admin.allStatuses')} clearable value={status}
+        {/* a booking number, the code from a ticket, or the customer's email */}
+        <TextInput w={300} leftSection={<IconSearch size={16} />} placeholder={t('admin.searchBookings')}
+          aria-label={t('admin.searchBookings')} value={search} onChange={(e) => { setSearch(e.currentTarget.value); setPage(1) }} />
+        <Select w={240} placeholder={t('admin.allStatuses')} aria-label={t('admin.status')} clearable value={status}
           onChange={(v) => { setStatus(v as BookingStatus | null); setPage(1) }}
           data={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))} />
         {bookings.data && <Text size="sm" c="dimmed">{bookings.data.totalElements}</Text>}
@@ -38,7 +46,7 @@ export function AdminBookingsPage() {
       ) : bookings.data.content.length === 0 ? <EmptyState title={t('admin.noBookings')} /> : (
         <>
           <Table.ScrollContainer minWidth={900}>
-            <Table striped verticalSpacing="xs">
+            <Table striped verticalSpacing="xs" className="admin-table">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>#</Table.Th>
@@ -65,7 +73,12 @@ export function AdminBookingsPage() {
                       <Text size="xs" c="dimmed">{b.cinemaName} · {t('movie.hall')} {b.hallName}</Text>
                     </Table.Td>
                     <Table.Td><Text size="sm">{f.shortDateTime(b.startsAt)}</Text></Table.Td>
-                    <Table.Td><Text size="xs">{b.seats.join(', ')}</Text></Table.Td>
+                    <Table.Td>
+                      <Text size="xs">
+                        {seatsByRow(b.seats.map((x) => ({ rowNo: Number(x.split('-')[0]), seatNo: Number(x.split('-')[1]) })),
+                          (row, list) => t('tickets.rowSeats', { row, seats: list }))}
+                      </Text>
+                    </Table.Td>
                     <Table.Td>{f.money(b.totalCents)}</Table.Td>
                     <Table.Td><StatusBadge status={b.status} /></Table.Td>
                   </Table.Tr>
@@ -75,7 +88,8 @@ export function AdminBookingsPage() {
           </Table.ScrollContainer>
           {bookings.data.totalPages > 1 && (
             <Group justify="center">
-              <Pagination value={page} onChange={setPage} total={bookings.data.totalPages} />
+              <Pagination value={page} onChange={setPage} total={bookings.data.totalPages}
+                getControlProps={(control) => ({ 'aria-label': t(`common.${control}Page`) })} />
             </Group>
           )}
         </>

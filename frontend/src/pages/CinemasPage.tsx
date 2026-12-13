@@ -110,8 +110,10 @@ function CinemaSection({ cinema, lineup }: { cinema: CinemaOverview; lineup: Use
           ) : films.length === 0 ? (
             <Stack gap={6} className="cinema-empty">
               <Text c="dark.1">{t('cinemas.nothingToday')}</Text>
-              <Anchor component={Link} to={`/?cinema=${id}&date=${tomorrow}`} c="dark.0" fw={600} size="sm">
-                {t('cinemas.tomorrow')} →
+              <Anchor component={Link} to={`/?cinema=${id}&date=${tomorrow}`} c="dark.0" fw={600} size="sm"
+                display="inline-flex" style={{ alignItems: 'center', gap: 6 }}>
+                {t('cinemas.tomorrow')}
+                <IconArrowRight size={15} aria-hidden="true" />
               </Anchor>
             </Stack>
           ) : (

@@ -69,7 +69,7 @@ export const adminApi = {
     api<AdminScreening>(`/admin/screenings/${id}`, { method: 'PUT', body: form }),
   deleteScreening: (id: number) => api<void>(`/admin/screenings/${id}`, { method: 'DELETE' }),
 
-  bookings: (params: { status?: BookingStatus | null; page: number; size?: number }) =>
+  bookings: (params: { status?: BookingStatus | null; q?: string; page: number; size?: number }) =>
     api<Page<AdminBooking>>('/admin/bookings', { params }),
 
   users: (params: { q?: string; role?: Role | null; page: number; size?: number }) =>

@@ -1,6 +1,6 @@
 import {
   ActionIcon, Anchor, AppShell, Avatar, Box, Burger, Button, Combobox, Container, Divider, Drawer, Grid, Group, Loader, Menu,
-  Modal, NavLink, SegmentedControl, Stack, Text, TextInput, UnstyledButton, useCombobox,
+  Modal, NavLink, SegmentedControl, Stack, Text, TextInput, UnstyledButton, useCombobox, VisuallyHidden,
 } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import {
@@ -25,7 +25,7 @@ import { PageLoader } from './PageState'
 export function Layout() {
   const { t, i18n } = useTranslation()
   const lang = useLang()
-  const { user, logout } = useAuth()
+  const { user, loading, logout } = useAuth()
   const location = useLocation()
   const [drawerOpened, drawer] = useDisclosure(false)
   const closeDrawer = drawer.close
@@ -35,11 +35,26 @@ export function Layout() {
     window.scrollTo(0, 0)
   }, [location.pathname, closeDrawer])
 
+  // a new page puts keyboard focus on the content and reads out its title, like a real page load would.
+  // the ref keeps the first render (and strict mode's second run) from grabbing focus
+  const shownPath = useRef(location.pathname)
+  const [announcement, setAnnouncement] = useState('')
+  useEffect(() => {
+    if (shownPath.current === location.pathname) return
+    shownPath.current = location.pathname
+    document.getElementById('main')?.focus({ preventScroll: true })
+    // pages set their title once their data is in, so give them a moment
+    const timer = setTimeout(() => setAnnouncement(document.title), 600)
+    return () => clearTimeout(timer)
+  }, [location.pathname])
+
   const links = [
     { to: '/', label: t('nav.home'), show: true },
     { to: '/cinemas', label: t('nav.cinemas'), show: true },
     { to: '/tickets', label: t('nav.tickets'), show: !!user },
     { to: '/admin', label: t('nav.admin'), show: user?.role === 'ADMIN' },
+    // door staff get the check up front. admins have it in the avatar menu, their bar is full enough
+    { to: '/staff', label: t('nav.check'), show: user?.role === 'STAFF' },
   ].filter((l) => l.show)
 
   const canCheck = user?.role === 'STAFF' || user?.role === 'ADMIN'
@@ -48,11 +63,19 @@ export function Layout() {
 
   return (
     <AppShell header={{ height: 64 }}>
+      {/* first Tab stop: straight past the header to the page */}
+      <a href="#main" className="skip-link" onClick={(e) => {
+        e.preventDefault()
+        document.getElementById('main')?.focus()
+      }}>
+        {t('nav.skip')}
+      </a>
+      <VisuallyHidden role="status" aria-live="polite">{announcement}</VisuallyHidden>
       <AppShell.Header className="site-header">
         <Container size="xl" h="100%">
           <Group h="100%" justify="space-between" wrap="nowrap">
             <Group gap={36} wrap="nowrap" h="100%" className="header-left">
-              <Burger opened={drawerOpened} onClick={drawer.toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
+              <Burger opened={drawerOpened} onClick={drawer.toggle} hiddenFrom="sm" size="sm" aria-label={t('nav.menu')} />
               <Anchor component={Link} to="/" underline="never" c="dark.0" aria-label={t('brand')}>
                 <Group gap={9} wrap="nowrap">
                   <BrandMark />
@@ -79,12 +102,13 @@ export function Layout() {
               <MobileSearch />
               {/* phones switch language in the burger menu, the header has no room for it */}
               <Box visibleFrom="sm"><LanguageMenu fixed /></Box>
-              {user ? (
+              {/* a saved login is being checked: hold the avatar's place, not Log in / Sign up that would flip a moment later */}
+              {loading ? <Box w={56} h={34} aria-hidden="true" /> : user ? (
                 <Menu position="bottom-end" width={230} floatingStrategy="fixed">
                   <Menu.Target>
                     <UnstyledButton aria-label={user.fullName}>
                       <Group gap={8} wrap="nowrap">
-                        <Avatar size={34} color="red" variant="filled" radius="xl">{initials(user.fullName)}</Avatar>
+                        <Avatar size={34} color="dark.4" variant="filled" radius="xl">{initials(user.fullName)}</Avatar>
                         <IconChevronDown size={14} color="var(--mantine-color-dark-2)" />
                       </Group>
                     </UnstyledButton>
@@ -143,8 +167,11 @@ export function Layout() {
         </Stack>
       </Drawer>
 
-      <AppShell.Main style={{ display: 'flex', flexDirection: 'column' }}>
-        <Container size="xl" pt="xl" pb={24} w="100%" style={{ flex: 1 }}>
+      <AppShell.Main id="main" tabIndex={-1} style={{ display: 'flex', flexDirection: 'column' }}>
+        {/* the page itself is at least a screen tall, so while it loads the footer waits below the fold instead
+            of showing up mid-screen and getting shoved down a moment later (that was most of the layout shift) */}
+        <Container size="xl" pt="xl" pb={24} w="100%"
+          style={{ flex: 1, minHeight: 'calc(100dvh - var(--app-shell-header-offset, 0px))' }}>
           {/* pages that load on demand show the spinner here, under the header, the first time */}
           <Suspense fallback={<PageLoader />}>
             <Outlet />
@@ -267,13 +294,29 @@ const COOKIE_KEY = 'cinema.cookies'
 function CookieNotice() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(() => localStorage.getItem(COOKIE_KEY) !== 'ok')
+  const box = useRef<HTMLElement>(null)
+
+  // while it's up the page gets that much room at the bottom (--cookie-space in index.css),
+  // so the footer can scroll out from under it and a focused control is never hidden behind it
+  useEffect(() => {
+    const el = box.current
+    if (!open || !el) return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => root.style.setProperty('--cookie-space', `${el.offsetHeight + 12}px`))
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--cookie-space')
+    }
+  }, [open])
+
   if (!open) return null
   const close = () => {
     localStorage.setItem(COOKIE_KEY, 'ok')
     setOpen(false)
   }
   return (
-    <section className="cookie-notice" aria-label={t('footer.cookies')}>
+    <section ref={box} className="cookie-notice" aria-label={t('footer.cookies')}>
       <Text size="sm" c="dark.0" lh={1.5}>{t('cookie.text')}</Text>
       <Group gap="xs" justify="flex-end" wrap="nowrap">
         <Button component={Link} to="/cookies" variant="subtle" color="gray" c="dark.1" size="compact-sm">{t('cookie.more')}</Button>
@@ -389,12 +432,13 @@ function FooterLink({ to, href, note, children }: { to?: string; href?: string; 
 
 // fixed = the one in the header, it has to stay put with the header while the page scrolls
 function LanguageMenu({ fixed }: { fixed?: boolean }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const lang = useLang()
   return (
     <Menu position="bottom-end" width={160} floatingStrategy={fixed ? 'fixed' : 'absolute'}>
       <Menu.Target>
         <Button variant="subtle" color="gray" c="dark.1" px={10} leftSection={<IconWorld size={17} />}
+          aria-label={t('nav.languageNow', { name: lang.toUpperCase() })}
           rightSection={<IconChevronDown size={13} />}>
           {lang.toUpperCase()}
         </Button>

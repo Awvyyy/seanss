@@ -1,5 +1,6 @@
 import { ActionIcon, Alert, Anchor, Badge, Box, Button, Divider, Grid, Group, Stack, Text, Title } from '@mantine/core'
 import { IconArrowLeft, IconCalendar, IconClock, IconInfoCircle, IconMapPin, IconX } from '@tabler/icons-react'
+import { useInViewport } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -62,6 +63,7 @@ export function SeatsPage() {
     .sort((a, b) => a.rowNo - b.rowNo || a.seat.seatNo - b.seat.seatNo), [selected, seatIndex])
 
   const total = chosen.reduce((sum, c) => sum + c.seat.priceCents, 0)
+  const summary = useInViewport()
 
   const toggle = (seat: SeatView) => {
     const current = chosen.map((c) => c.seat.id)
@@ -153,7 +155,7 @@ export function SeatsPage() {
             disabled={!open || book.isPending} />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 4 }}>
-          <Box p="lg" className="glass-card" style={{ position: 'sticky', top: 88 }}>
+          <Box p="lg" className="glass-card" style={{ position: 'sticky', top: 88 }} ref={summary.ref}>
             <Stack gap="md">
               <Title order={2} fz={20}>{t('seats.selected')}</Title>
               {chosen.length === 0 ? (
@@ -170,7 +172,7 @@ export function SeatsPage() {
                         </Group>
                         <Group gap={6} wrap="nowrap">
                           <Text size="sm" className="num">{f.money(seat.priceCents)}</Text>
-                          <ActionIcon variant="subtle" color="gray" size="sm" radius="xl" disabled={book.isPending}
+                          <ActionIcon variant="subtle" color="gray" size="lg" radius="xl" disabled={book.isPending}
                             aria-label={t('seats.remove', { seat: label })} onClick={() => toggle(seat)}>
                             <IconX size={14} />
                           </ActionIcon>
@@ -180,7 +182,7 @@ export function SeatsPage() {
                   })}
                 </Stack>
               )}
-              <Divider color="rgba(237, 237, 242, 0.1)" />
+              <Divider color="rgb(var(--ink-rgb) / 0.1)" />
               <Group justify="space-between" align="baseline">
                 <Text fw={650} c="dark.1">{t('seats.total')}</Text>
                 <Text fw={800} fz={26} className="num">{f.money(total)}</Text>
@@ -196,6 +198,20 @@ export function SeatsPage() {
           </Box>
         </Grid.Col>
       </Grid>
+
+      {/* phones: the map is taller than the screen, so the total and the button ride along at the bottom
+          until the summary card itself scrolls into view */}
+      {chosen.length > 0 && !summary.inViewport && (
+        <Box hiddenFrom="md" className="seats-bar">
+          <div>
+            <Text size="xs" c="dark.1">{t('seats.count', { count: chosen.length })}</Text>
+            <Text fw={800} fz={20} lh={1.2} className="num">{f.money(total)}</Text>
+          </div>
+          <Button size="md" disabled={!open} loading={book.isPending} onClick={onContinue}>
+            {user ? t('seats.continue') : t('seats.loginToContinue')}
+          </Button>
+        </Box>
+      )}
     </Stack>
   )
 }

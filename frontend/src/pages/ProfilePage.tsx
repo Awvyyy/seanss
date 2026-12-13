@@ -21,6 +21,7 @@ import { localeOf, toYmd, TZ, useFormat } from '../utils/format'
 import { seatsByRow } from '../utils/seats'
 import { useAmbient } from '../utils/useAmbient'
 import { usePageMeta } from '../utils/usePageMeta'
+import { SUPPORT_EMAIL } from '../utils/company'
 import { useNow } from '../utils/useNow'
 
 export function ProfilePage() {
@@ -52,7 +53,7 @@ export function ProfilePage() {
       <Group justify="space-between" align="flex-end" gap="xl" className="profile-head">
         {/* minWidth 0 lets a long email truncate instead of pushing the page sideways on phones */}
         <Group gap={20} wrap="nowrap" style={{ minWidth: 0, maxWidth: '100%' }}>
-          <Avatar size={84} radius={84} color="red" variant="filled" fz={30} fw={800} style={{ flexShrink: 0 }}>{initials(user.fullName)}</Avatar>
+          <Avatar size={84} radius={84} color="dark.4" variant="filled" fz={30} fw={800} style={{ flexShrink: 0 }}>{initials(user.fullName)}</Avatar>
           <Stack gap={4} style={{ minWidth: 0 }}>
             <Title order={1} className="title-xl" fz={{ base: 30, sm: 40 }} lh={1.05}>{user.fullName}</Title>
             <Text c="dark.1" truncate>{user.email}</Text>
@@ -200,7 +201,7 @@ function Settings() {
         <form onSubmit={nameForm.onSubmit((v) => saveName.mutate(v.fullName))}>
           <Stack>
             <Title order={3} fz={17}>{t('profile.personal')}</Title>
-            <TextInput label={t('profile.email')} value={user?.email ?? ''} disabled />
+            <TextInput label={t('profile.email')} value={user?.email ?? ''} disabled description={t('profile.emailFixed', { email: SUPPORT_EMAIL })} />
             <TextInput label={t('profile.fullName')} {...nameForm.getInputProps('fullName')} />
             <Group><Button type="submit" loading={saveName.isPending}>{t('common.save')}</Button></Group>
           </Stack>
@@ -211,9 +212,11 @@ function Settings() {
         <form onSubmit={passwordForm.onSubmit((v) => changePassword.mutate(v))}>
           <Stack>
             <Title order={3} fz={17}>{t('profile.changePassword')}</Title>
-            <PasswordInput label={t('profile.currentPassword')} autoComplete="current-password"
+            <PasswordInput visibilityToggleButtonProps={{ 'aria-label': t('common.showPassword') }}
+              label={t('profile.currentPassword')} autoComplete="current-password"
               {...passwordForm.getInputProps('currentPassword')} />
-            <PasswordInput label={t('profile.newPassword')} description={t('auth.passwordHint')} autoComplete="new-password"
+            <PasswordInput visibilityToggleButtonProps={{ 'aria-label': t('common.showPassword') }}
+              label={t('profile.newPassword')} description={t('auth.passwordHint')} autoComplete="new-password"
               {...passwordForm.getInputProps('newPassword')} />
             <Group><Button type="submit" loading={changePassword.isPending}>{t('common.save')}</Button></Group>
           </Stack>
@@ -304,7 +307,8 @@ function YourData() {
         <form onSubmit={form.onSubmit((v) => remove.mutate(v.password))}>
           <Stack>
             <Text size="sm" c="dark.1">{t('profile.deleteConfirmText')}</Text>
-            <PasswordInput label={t('profile.deletePassword')} autoComplete="current-password" data-autofocus
+            <PasswordInput visibilityToggleButtonProps={{ 'aria-label': t('common.showPassword') }}
+              label={t('profile.deletePassword')} autoComplete="current-password" data-autofocus
               {...form.getInputProps('password')} />
             <Group justify="flex-end" gap="sm">
               <Button variant="default" onClick={close}>{t('common.cancel')}</Button>

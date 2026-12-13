@@ -5,7 +5,8 @@ import {
 } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { useForm } from '@mantine/form'
-import { IconDownload, IconMovie } from '@tabler/icons-react'
+import { modals } from '@mantine/modals'
+import { IconArrowLeft, IconDownload, IconMovie } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,8 +40,9 @@ interface FormValues {
 
 const empty: FormValues = {
   originalTitle: '',
-  durationMin: 100,
-  ageRating: 'K-12',
+  // no guessed runtime or age rating: an unchecked default would go live as if someone had picked it
+  durationMin: '',
+  ageRating: '',
   releaseDate: null,
   posterUrl: '',
   trailerUrl: '',
@@ -119,6 +121,7 @@ function MovieEditor({ movieId, initial }: { movieId: number | null; initial: Fo
     validate: {
       originalTitle: (v) => (v.trim() ? null : t('auth.required')),
       durationMin: (v) => (Number(v) >= 1 && Number(v) <= 600 ? null : '1–600'),
+      ageRating: (v) => (v ? null : t('auth.required')),
       genres: (v) => (v.length > 0 ? null : t('auth.required')),
       translations: {
         en: {
@@ -160,20 +163,30 @@ function MovieEditor({ movieId, initial }: { movieId: number | null; initial: Fo
       imdbRating: m.imdbRating ?? '',
       director: m.director ?? '',
       castNames: m.castNames ?? '',
-      translations: { ...v.translations, en: { title: m.originalTitle, description: m.plot ?? '' } },
+      // a film being edited keeps its own titles and texts, OMDb only fills the facts
+      translations: movieId ? v.translations : { ...v.translations, en: { title: m.originalTitle, description: m.plot ?? '' } },
     })
     notifySuccess(t('admin.omdbFilled', { rating: m.usRating ?? '–' }))
   }
+  // on a saved film the import overwrites what's there, so it asks first
+  const onOmdb = (m: OmdbMovie) => (!movieId ? fillFromOmdb(m) : modals.openConfirmModal({
+    title: t('admin.omdbReplaceTitle'),
+    children: <Text size="sm">{t('admin.omdbReplaceText')}</Text>,
+    labels: { confirm: t('admin.omdbReplace'), cancel: t('common.cancel') },
+    onConfirm: () => fillFromOmdb(m),
+  }))
 
   return (
     <form onSubmit={form.onSubmit((values) => save.mutate(toPayload(values)))}>
       <Stack gap="lg">
         <Group justify="space-between">
           <Title order={2}>{movieId ? t('admin.editMovie') : t('admin.newMovie')}</Title>
-          <Anchor component={Link} to="/admin/movies" size="sm">← {t('common.back')}</Anchor>
+          <Anchor component={Link} to="/admin/movies" size="sm" display="inline-flex" style={{ alignItems: 'center', gap: 6 }}>
+            <IconArrowLeft size={15} aria-hidden="true" />{t('common.back')}
+          </Anchor>
         </Group>
 
-        <OmdbImport onFound={fillFromOmdb} />
+        <OmdbImport onFound={onOmdb} />
 
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 8 }}>
@@ -182,10 +195,12 @@ function MovieEditor({ movieId, initial }: { movieId: number | null; initial: Fo
                 <TextInput label={t('admin.originalTitle')} withAsterisk {...form.getInputProps('originalTitle')} />
                 <Group grow align="flex-start">
                   <NumberInput label={t('admin.durationMin')} min={1} max={600} withAsterisk {...form.getInputProps('durationMin')} />
-                  <Select label={t('admin.ageRating')} data={[...AGE_RATINGS]} allowDeselect={false} {...form.getInputProps('ageRating')} />
+                  <Select label={t('admin.ageRating')} data={[...AGE_RATINGS]} allowDeselect={false} withAsterisk
+                    placeholder={t('admin.pickRating')} {...form.getInputProps('ageRating')} />
                 </Group>
                 <Group grow align="flex-start">
-                  <DateInput label={t('admin.releaseDate')} valueFormat="DD.MM.YYYY" clearable {...form.getInputProps('releaseDate')} />
+                  <DateInput label={t('admin.releaseDate')} valueFormat="DD.MM.YYYY" clearable
+                    clearButtonProps={{ 'aria-label': t('common.clear'), style: { width: 28, height: 28 } }} {...form.getInputProps('releaseDate')} />
                   <Select label={t('admin.originalLanguage')} allowDeselect={false} searchable
                     data={MOVIE_LANGUAGES.map((l) => ({ value: l, label: `${l.toUpperCase()} · ${t(`languages.${l}`)}` }))}
                     {...form.getInputProps('originalLanguage')} />

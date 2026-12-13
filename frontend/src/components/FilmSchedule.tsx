@@ -1,22 +1,21 @@
-import { Box, Button, Group, HoverCard, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Box, Button, Group, HoverCard, Skeleton, Stack, Text, Title } from '@mantine/core'
 import type { BoxProps } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { IconArmchair, IconArrowRight, IconMapPin } from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router'
 import { catalogApi } from '../api/endpoints'
-import type { Cinema, MovieDetails, ScreeningBrief } from '../api/types'
-import { formatLanguages, localeOf, shortCinema, useFormat } from '../utils/format'
+import type { MovieDetails, ScreeningBrief } from '../api/types'
+import { audioOf, localeOf, shortCinema, subtitlesOf, tallinnToday, useFormat } from '../utils/format'
 import type { Slot } from '../utils/schedule'
-import { almostFull, axisOf, occupancy, packRows, partOf, shared, slotsOf, useNowMinute } from '../utils/schedule'
-import { DayPicker, FormatBadge } from './bits'
+import { almostFull, shared, slotsOf, useNowMinute } from '../utils/schedule'
+import { DayPicker } from './bits'
 import { EmptyState, ErrorState } from './PageState'
 
-// the Showtimes block of a film page. computers get the day as a timeline (a lane per cinema, a block per
-// screening as long as the film), phones a plain list by time, both from the same data
+// the Showtimes block of a film page: the next screening you can still get as a big film-lit card,
+// the rest of the day as rows beside it (under it on phones). no axis, no lanes
 export function FilmSchedule({ movie, date, cinemaId, onDate, onCinema }: {
   movie: MovieDetails
   date: string
@@ -38,7 +37,7 @@ export function FilmSchedule({ movie, date, cinemaId, onDate, onCinema }: {
     queryFn: () => catalogApi.movieDays(id, cinemaId),
     placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
   })
-  // always the whole day, the cinema chips filter it here so each can show how many it has
+  // always the whole day, the cinema switch filters it here so each cinema can show how many it has
   const schedule = useQuery({
     queryKey: ['movie-screenings', id, date],
     queryFn: () => catalogApi.movieScreenings(id, date),
@@ -47,40 +46,51 @@ export function FilmSchedule({ movie, date, cinemaId, onDate, onCinema }: {
 
   const all = schedule.data ? slotsOf(schedule.data, date, movie.durationMin) : []
   const picked = cinemaId ? Number(cinemaId) : null
+  const pickedName = cinemas.data?.find((c) => c.id === picked)?.name
   const slots = picked ? all.filter((s) => s.cinema.id === picked) : all
   const perCinema = new Map<number, number>()
   for (const s of all) perCinema.set(s.cinema.id, (perCinema.get(s.cinema.id) ?? 0) + 1)
-  const cinemaCount = new Set(slots.map((s) => s.cinema.id)).size
+
+  // today the ones that already started don't count anymore, they fold into one quiet line
+  const upcoming = now === null ? slots : slots.filter((s) => s.start > now)
+  const started = slots.length - upcoming.length
+  const over = slots.length > 0 && upcoming.length === 0
+  const cinemaCount = new Set(upcoming.map((s) => s.cinema.id)).size
 
   const counts = days.data ? Object.fromEntries(days.data.map((d) => [d.date, d.screenings])) : undefined
-  // empty day -> offer the closest one that has something
-  const nextDay = days.data?.find((d) => d.date > date && d.screenings > 0)?.date
+  // nothing (left) on this day -> offer the closest day that has something. past the end of the run, the last one
+  const nextDay = days.data?.find((d) => d.date > date && d.screenings > 0)
+  const today = tallinnToday()
+  const lastDay = nextDay ? undefined : days.data?.filter((d) => d.date < date && d.date >= today && d.screenings > 0).pop()
 
-  // said once up here when the whole day shares it, instead of on every screening
+  // said once in the line under the heading when the whole day shares it, instead of on every screening
   const format = shared(slots, (s) => s.format)
   const language = shared(slots, (s) => s.language)
   const subtitles = shared(slots, (s) => s.subtitles)
-  const facts = slots.length === 0 ? [] : [
-    format && (format === 'THREE_D' ? '3D' : '2D'),
-    language && audioOf(language, t),
-    subtitles && subtitlesOf(subtitles, t),
-  ].filter((x): x is string => !!x)
 
   const longDay = new Intl.DateTimeFormat(localeOf(), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
     .format(new Date(`${date}T12:00:00Z`))
-  const summary = slots.length > 0
-    ? `${t('schedule.screenings', { count: slots.length })} ${t('schedule.inCinemas', { count: cinemaCount })}`
-    : null
+  const howMany = over ? t('schedule.allStarted')
+    : `${started > 0 ? t('schedule.screeningsLeft', { count: upcoming.length }) : t('schedule.screenings', { count: slots.length })} ${t('schedule.inCinemas', { count: cinemaCount })}`
+  // each part keeps its words together, so a narrow screen breaks the line only at the dots
+  const line = [
+    longDay,
+    slots.length > 0 && howMany,
+    slots.length > 0 && !over && format === 'THREE_D' && '3D',
+    slots.length > 0 && !over && language && audioOf(language, t),
+    slots.length > 0 && !over && subtitles && subtitlesOf(subtitles, t),
+  ].filter((part): part is string => !!part).map((part) => part.replace(/ /g, ' ')).join(' · ')
 
-  const chips = (
-    <div role="group" aria-label={t('home.cinema')} className="chip-row">
-      <button type="button" className="filter-chip" aria-pressed={picked === null} onClick={() => onCinema(null)}>
+  // a quiet switch, not pills: the red of the picked day stays the only loud thing up here
+  const cinemaSwitch = (
+    <div role="group" aria-label={t('home.cinema')} className="cinema-switch">
+      <button type="button" className="cinema-opt" aria-pressed={picked === null} onClick={() => onCinema(null)}>
         {t('home.allCinemas')}
       </button>
       {(cinemas.data ?? []).map((c) => {
         const n = perCinema.get(c.id) ?? 0
         return (
-          <button key={c.id} type="button" className="filter-chip" aria-pressed={picked === c.id}
+          <button key={c.id} type="button" className="cinema-opt" aria-pressed={picked === c.id}
             data-empty={n === 0 || undefined} onClick={() => onCinema(picked === c.id ? null : String(c.id))}>
             {shortCinema(c.name)}<span className="count">{n}</span>
           </button>
@@ -89,297 +99,236 @@ export function FilmSchedule({ movie, date, cinemaId, onDate, onCinema }: {
     </div>
   )
 
+  const toNextDay = nextDay && (
+    <Button variant="default" rightSection={<IconArrowRight size={16} />} onClick={() => onDate(nextDay.date)}>
+      {t('schedule.nextOn', { day: f.day(nextDay.date) })} · {t('schedule.screenings', { count: nextDay.screenings })}
+    </Button>
+  )
+  const toLastDay = lastDay && (
+    <Button variant="default" onClick={() => onDate(lastDay.date)}>{t('schedule.lastOn', { day: f.day(lastDay.date) })}</Button>
+  )
+  const startedTimes = slots.filter((s) => !upcoming.includes(s)).map((s) => f.time(s.screening.startsAt)).join(', ')
+
+  let body
+  if (schedule.isPending) body = <SpotlightSkeleton />
+  else if (schedule.isError) body = null
+  else if (slots.length === 0 && picked && all.length > 0) {
+    // this cinema has nothing that day but others do: say so, and offer both ways out
+    body = (
+      <EmptyState title={t('schedule.cinemaEmpty', { cinema: pickedName ?? '' })}>
+        <Group justify="center" gap="sm">
+          <Button variant="default" onClick={() => onCinema(null)}>
+            {t('home.allCinemas')} · {t('schedule.screenings', { count: all.length })}
+          </Button>
+          {toNextDay}
+        </Group>
+      </EmptyState>
+    )
+  } else if (slots.length === 0) {
+    body = <EmptyState title={t('movie.noScreenings')}>{toNextDay ?? toLastDay}</EmptyState>
+  } else if (over) {
+    body = (
+      <EmptyState title={t('schedule.overTitle')}>
+        <Text size="sm" c="dark.1" ta="center" className="num">{t('schedule.startedEarlier', { times: startedTimes })}</Text>
+        {toNextDay}
+      </EmptyState>
+    )
+  } else {
+    body = (
+      <Spotlight slots={upcoming} startedTimes={started > 0 ? startedTimes : null} firstOfDay={slots[0]}
+        now={now} languageShared={!!language && !!subtitles} formatShared={!!format} cinemaPicked={picked !== null} />
+    )
+  }
+
   return (
     <Stack gap="md" id="schedule" className="film-schedule" style={{ scrollMarginTop: 88 }}>
       <Group justify="space-between" align="flex-end" gap="md">
-        <Stack gap={10} style={{ minWidth: 0 }}>
+        <Stack gap={8} style={{ minWidth: 0 }}>
           <Title order={2} fz={28}>{t('movie.schedule')}</Title>
-          <Group gap={8} wrap="wrap">
-            <Text size="sm" c="dark.2" className="first-cap">
-              {[longDay, summary].filter(Boolean).join(' · ')}
-            </Text>
-            {facts.map((x) => <span key={x} className="fact-tag">{x}</span>)}
-          </Group>
+          <Text size="sm" c="dark.2" className="first-cap">{line}</Text>
         </Stack>
-        {wide && chips}
+        {wide && cinemaSwitch}
       </Group>
 
+      {/* same order at every width: which cinema, then which day */}
+      {!wide && cinemaSwitch}
       <DayPicker value={date} onChange={onDate} counts={counts} more={7} />
-      {!wide && chips}
 
       {schedule.isError && <ErrorState error={schedule.error} onRetry={() => schedule.refetch()} />}
-      <div data-stale={schedule.isPlaceholderData || undefined}>
-        {schedule.isPending ? (wide ? <TimelineSkeleton /> : <ListSkeleton />) : schedule.isError ? null : slots.length === 0 ? (
-          <EmptyState title={t('movie.noScreenings')}>
-            {nextDay && (
-              <Button variant="default" rightSection={<IconArrowRight size={16} />} onClick={() => onDate(nextDay)}>
-                {f.plainDate(nextDay)}
-              </Button>
-            )}
-          </EmptyState>
-        ) : wide ? (
-          <ScheduleTimeline slots={slots} now={now} durationMin={movie.durationMin} />
-        ) : (
-          <ScheduleList slots={slots} now={now} languageShared={!!language && !!subtitles} />
-        )}
-      </div>
+      <div data-stale={schedule.isPlaceholderData || undefined}>{body}</div>
     </Stack>
   )
 }
 
-const ROW = 60
-const ROW_GAP = 10
-const LANE_PAD = 18
-
-function ScheduleTimeline({ slots, now, durationMin }: { slots: Slot[]; now: number | null; durationMin: number }) {
+function Spotlight({ slots, startedTimes, firstOfDay, now, languageShared, formatShared, cinemaPicked }: {
+  slots: Slot[]; startedTimes: string | null; firstOfDay: Slot; now: number | null
+  languageShared: boolean; formatShared: boolean; cinemaPicked: boolean
+}) {
   const { t } = useTranslation()
   const f = useFormat()
-  const { from, to } = axisOf(slots)
-  const span = to - from
-  const pct = (minute: number) => ((minute - from) / span) * 100
-  const showNow = now !== null && now > from && now < to
-  const step = span > 600 ? 120 : 60
-  const hours: number[] = []
-  for (let m = from; m <= to; m += step) hours.push(m)
-
-  // a lane per cinema, always in the same order so a cinema keeps its place from day to day
-  const lanes: { cinema: Cinema; slots: Slot[] }[] = []
-  for (const slot of slots) {
-    const lane = lanes.find((l) => l.cinema.id === slot.cinema.id)
-    if (lane) lane.slots.push(slot)
-    else lanes.push({ cinema: slot.cinema, slots: [slot] })
-  }
-  lanes.sort((a, b) => a.cinema.id - b.cinema.id)
+  // the lead is the first screening you can still buy. started ones never get here, so only sold out is left to skip
+  const lead = slots.find((s) => s.screening.seatsFree > 0)
+  // sold out ones sink to the end
+  const rest = slots.filter((s) => s !== lead)
+    .sort((a, b) => Number(a.screening.seatsFree === 0) - Number(b.screening.seatsFree === 0) || a.start - b.start)
+  // why this one is the big one, said on the card: today it's the next, other days the first of the day
+  const reason = !lead ? null
+    : now !== null ? t('schedule.next', { time: f.countdown(lead.start - now) })
+      : lead === firstOfDay ? t('schedule.firstOfDay') : t('schedule.firstFree')
 
   return (
-    <div className="timeline" style={{ '--hours': span / 60 } as CSSProperties}>
-      <div className="timeline-row timeline-axis" aria-hidden="true">
-        <span>{t('schedule.tallinnTime')}</span>
-        <div className="timeline-hours num">
-          {/* the now pill wins over an hour label it would sit on */}
-          {hours.filter((m) => !showNow || Math.abs(m - now) > span * 0.055).map((m) => (
-            <span key={m} style={{ left: `${pct(m)}%` }} data-edge={m === from ? 'start' : m === to ? 'end' : undefined}>
-              {hourLabel(m)}
-            </span>
-          ))}
-          {showNow && (
-            <span className="timeline-now-pill" style={{ left: `${pct(now)}%` }}>{t('schedule.now', { time: clockLabel(now) })}</span>
-          )}
-        </div>
-      </div>
-
-      <div className="timeline-lanes">
-        {showNow && (
-          <div className="timeline-overlay" aria-hidden="true">
-            <div className="timeline-past" style={{ width: `${pct(now)}%` }} />
-            <div className="timeline-now" style={{ left: `${pct(now)}%` }} />
+    <Stack gap={14}>
+      <div className="spotlight" data-layout={!lead ? 'list' : rest.length === 0 ? 'single' : undefined}>
+        {lead && reason && (
+          <LeadCard slot={lead} reason={reason} languageShared={languageShared} formatShared={formatShared} />
+        )}
+        {rest.length > 0 && (
+          <div>
+            {lead && <Title order={3} className="rest-label">{t('schedule.moreThatDay')}</Title>}
+            <Stack gap={8}>
+              {rest.map((slot) => (
+                <SlotRow key={slot.screening.id} slot={slot} languageShared={languageShared} cinemaPicked={cinemaPicked} />
+              ))}
+            </Stack>
           </div>
         )}
-        {lanes.map(({ cinema, slots: laneSlots }) => {
-          const rows = packRows(laneSlots)
-          return (
-            <div key={cinema.id} className="timeline-row timeline-lane">
-              <div className="timeline-cinema">
-                <Text fw={700} fz={16} truncate>{cinema.name}</Text>
-                <Group gap={5} c="dark.2" wrap="nowrap">
-                  <IconMapPin size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
-                  <Text size="sm" truncate>{cinema.address.replace(/, Tallinn$/, '')}</Text>
-                </Group>
-              </div>
-              <div className="timeline-track" style={{ height: LANE_PAD * 2 + rows.length * ROW + (rows.length - 1) * ROW_GAP }}>
-                {rows.map((row, r) => row.map((slot) => (
-                  <SlotBlock key={slot.screening.id} slot={slot} started={now !== null && slot.start <= now} style={{
-                    left: `${pct(slot.start)}%`,
-                    width: `max(76px, ${pct(slot.end) - pct(slot.start)}%)`,
-                    top: LANE_PAD + r * (ROW + ROW_GAP),
-                  }} />
-                )))}
-              </div>
-            </div>
-          )
-        })}
       </div>
-
-      <div className="timeline-legend" aria-hidden="true">
-        <span><span className="legend-meter"><span /></span>{t('schedule.legendFull')}</span>
-        {showNow && <span><span className="legend-past" />{t('schedule.legendPast')}</span>}
-        <span>{t('schedule.legendLength', { duration: f.duration(durationMin) })}</span>
-      </div>
-    </div>
+      {startedTimes && <Text size="sm" c="dark.2" className="num">{t('schedule.startedEarlier', { times: startedTimes })}</Text>}
+    </Stack>
   )
 }
 
-// a screening that started while the page was open stays on the line, but dimmed and not a link anymore
-function SlotBlock({ slot, started, style }: { slot: Slot; started: boolean; style: CSSProperties }) {
+// the screening you're most likely to buy, set like the ticket: billboard-size time, where, seats, one red action
+function LeadCard({ slot, reason, languageShared, formatShared }: {
+  slot: Slot; reason: string; languageShared: boolean; formatShared: boolean
+}) {
+  const { t } = useTranslation()
+  const f = useFormat()
+  const s = slot.screening
+  // 3D already has its gold tag next to the hall. 2D only needs saying when the day mixes both
+  const meta = [
+    slot.cinema.address.replace(/, Tallinn$/, ''),
+    !formatShared && s.format !== 'THREE_D' && '2D',
+    !languageShared && audioOf(s.language, t),
+    !languageShared && subtitlesOf(s.subtitles, t),
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <article className="lead-card">
+      <div className="lead-time num">
+        {f.time(s.startsAt)}
+        <span className="lead-until">{reason} · {t('schedule.until', { time: f.time(slot.endsAt) })}</span>
+      </div>
+      <Text className="lead-where">
+        {slot.cinema.name} · {t('movie.hall')} {s.hallName}
+        {s.format === 'THREE_D' && <span className="fmt">3D</span>}
+      </Text>
+      <Text className="lead-meta">{meta}</Text>
+      <div className="lead-seats">
+        <SeatMeter screening={s} h={6} />
+        <Group justify="space-between" mt={7} gap={8}>
+          <Text size="sm" c={almostFull(s) ? 'dark.0' : 'dark.1'} fw={almostFull(s) ? 750 : 500} className="num">
+            {almostFull(s) ? t('schedule.left', { count: s.seatsFree }) : t('schedule.seatsOf', { free: s.seatsFree, total: s.seatsTotal })}
+          </Text>
+          {s.vipFree > 0 && <Text size="sm" c="gold.6" fw={650} className="num">{t('schedule.vipFree', { count: s.vipFree })}</Text>}
+        </Group>
+      </div>
+      <div className="lead-act">
+        <Text className="lead-price num">{t('movie.from', { price: f.money(s.basePriceCents) })}</Text>
+        <Button component={Link} to={`/screenings/${s.id}`} size="md" className="lead-cta" rightSection={<IconArrowRight size={18} />}>
+          {t('schedule.chooseSeats')}
+        </Button>
+      </div>
+    </article>
+  )
+}
+
+// one of the other screenings: a row in the time-button material, the end time under the start.
+// hovering it shows how full the hall is. sold out: not a link, says so where the seats go
+function SlotRow({ slot, languageShared, cinemaPicked }: { slot: Slot; languageShared: boolean; cinemaPicked: boolean }) {
   const { t } = useTranslation()
   const f = useFormat()
   const s = slot.screening
   const start = f.time(s.startsAt)
   const end = f.time(slot.endsAt)
+  const soldOut = s.seatsFree === 0
   const seats = seatsLabel(s, t)
+  const price = t('movie.from', { price: f.money(s.basePriceCents) })
+  const hall = `${t('movie.hall')} ${s.hallName}`
+  const urgent = soldOut || almostFull(s)
+  // with one cinema picked its name would just repeat on every row
+  const details = [!cinemaPicked && hall, !languageShared && audioOf(s.language, t), !languageShared && subtitlesOf(s.subtitles, t)]
+    .filter(Boolean).join(' · ')
   const body = (
     <>
-      <span className="slot-time">
-        <b className="num">{start}</b><span className="slot-end num">–{end}</span>
-        <FormatBadge format={s.format} />
+      <span className="row-time num">
+        {start}
+        <span className="row-end">–{end}{s.format === 'THREE_D' && <span className="fmt">3D</span>}</span>
       </span>
-      {/* a narrow block swaps the worded seat count for a chair and a number */}
-      <span className="slot-meta" data-strong={almostFull(s) || undefined}>
-        {t('movie.hall')} {s.hallName}<span className="slot-seats-long">&nbsp;· {seats}</span>
-        <span className="slot-seats-short" aria-hidden={s.seatsFree > 0 || undefined}>
-          {s.seatsFree === 0 ? seats : <><IconArmchair size={13} stroke={1.8} />{s.seatsFree}</>}
-        </span>
+      <span className="row-where">
+        <b>{cinemaPicked ? hall : slot.cinema.name}</b>
+        <small>
+          {details}
+          {/* phones have no room for a seats column, the count joins this line there */}
+          <span className="row-seats-inline" data-strong={urgent || undefined}>{details && ' · '}{seats}</span>
+        </small>
       </span>
-      <span className="slot-meter" aria-hidden="true"><span style={{ width: `${occupancy(s) * 100}%` }} /></span>
+      <span className="row-seats num" data-strong={urgent || undefined}>
+        {!soldOut && <SeatMeter screening={s} className="row-meter" />}
+        {seats}
+      </span>
+      <span className="row-price num">{soldOut ? null : price}</span>
     </>
   )
-  if (s.seatsFree === 0 || started) return <div className="slot" data-full style={style}>{body}</div>
+  if (soldOut) return <div className="slot-row" data-closed>{body}</div>
 
-  const label = [`${start}–${end}`, slot.cinema.name, `${t('movie.hall')} ${s.hallName}`, seats,
-    t('movie.from', { price: f.money(s.basePriceCents) })].join(', ')
+  const label = [
+    `${start}–${end}`, s.format === 'THREE_D' && '3D', slot.cinema.name, hall,
+    !languageShared && audioOf(s.language, t), !languageShared && subtitlesOf(s.subtitles, t),
+    seats, s.vipFree > 0 && t('schedule.vipFree', { count: s.vipFree }), price,
+  ].filter(Boolean).join(', ')
+  // only what the row doesn't say already. it can't be hovered itself, so the pointer goes on to the next row
   return (
-    <HoverCard openDelay={120} closeDelay={120} position="bottom" offset={10} width={300} withArrow arrowSize={12}
+    <HoverCard openDelay={300} closeDelay={0} position="bottom-end" offset={6} width={240} withArrow arrowSize={10}
       classNames={{ dropdown: 'slot-pop', arrow: 'slot-pop-arrow' }}>
       <HoverCard.Target>
-        <Link to={`/screenings/${s.id}`} className="slot" style={style} aria-label={label}>{body}</Link>
+        <Link to={`/screenings/${s.id}`} className="slot-row" aria-label={label}>{body}</Link>
       </HoverCard.Target>
-      <HoverCard.Dropdown>
-        <Text size="sm" c="dark.1" fw={600}>{slot.cinema.name} · {t('movie.hall')} {s.hallName}</Text>
-        <Text fz={24} fw={800} lh={1.25} mt={2} className="num">{start} – {end}</Text>
-        <Text size="sm" c="dark.1" mt={4}>
-          {[s.format === 'THREE_D' ? '3D' : '2D', audioOf(s.language, t), subtitlesOf(s.subtitles, t)].join(' · ')}
-        </Text>
-        <SeatMeter screening={s} mt={14} h={6} />
+      <HoverCard.Dropdown aria-hidden="true">
+        <Text fz={18} fw={800} lh={1.25} className="num">{start} – {end}</Text>
+        <SeatMeter screening={s} mt={12} h={6} />
         <Group justify="space-between" mt={7} gap={8}>
           <Text size="xs" c="dark.1" className="num">{t('schedule.seatsOf', { free: s.seatsFree, total: s.seatsTotal })}</Text>
           {s.vipFree > 0 && <Text size="xs" c="gold.6" fw={650} className="num">{t('schedule.vipFree', { count: s.vipFree })}</Text>}
-        </Group>
-        <Group justify="space-between" align="center" mt={16} wrap="nowrap" gap={8}>
-          <Text size="sm" c="dark.0" fw={600} className="num">{t('movie.from', { price: f.money(s.basePriceCents) })}</Text>
-          <Button component={Link} to={`/screenings/${s.id}`} size="sm" rightSection={<IconArrowRight size={16} />}>
-            {t('schedule.chooseSeats')}
-          </Button>
         </Group>
       </HoverCard.Dropdown>
     </HoverCard>
   )
 }
 
-function ScheduleList({ slots, now, languageShared }: { slots: Slot[]; now: number | null; languageShared: boolean }) {
-  const { t } = useTranslation()
-  const f = useFormat()
-  const next = now === null ? undefined : slots.find((s) => s.start > now && s.screening.seatsFree > 0)
-  const parts = (['morning', 'afternoon', 'evening'] as const)
-    .map((part) => ({ part, items: slots.filter((s) => partOf(s.start) === part) }))
-    .filter((p) => p.items.length > 0)
-
-  return (
-    <Stack gap={22}>
-      {parts.map(({ part, items }) => (
-        <Stack key={part} gap={10}>
-          <Title order={3} className="part-label">{t(`schedule.parts.${part}`)}</Title>
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing={10} verticalSpacing={10}>
-            {items.map((slot) => {
-              const s = slot.screening
-              const start = f.time(s.startsAt)
-              const end = f.time(slot.endsAt)
-              const seats = seatsLabel(s, t)
-              const content = (
-                <>
-                  <Group justify="space-between" align="baseline" wrap="nowrap" gap={8}>
-                    <Group gap={6} align="baseline" wrap="nowrap">
-                      <Text fz={26} fw={800} lh={1.1} className="num">{start}</Text>
-                      <Text size="sm" c="dark.2" className="num">–{end}</Text>
-                      <FormatBadge format={s.format} />
-                    </Group>
-                    <Text size="sm" c="dark.0" fw={600} className="num">{t('movie.from', { price: f.money(s.basePriceCents) })}</Text>
-                  </Group>
-                  <Group justify="space-between" wrap="nowrap" gap={8}>
-                    <Text size="sm" fw={650} truncate>
-                      {slot.cinema.name} <Text span c="dark.2" fw={500} inherit>· {t('movie.hall')} {s.hallName}</Text>
-                    </Text>
-                    {slot === next && now !== null && (
-                      <span className="next-pill">{t('schedule.next', { time: f.duration(slot.start - now) })}</span>
-                    )}
-                  </Group>
-                  {!languageShared && (
-                    <Text size="xs" c="dark.2">{audioOf(s.language, t)} · {subtitlesOf(s.subtitles, t)}</Text>
-                  )}
-                  <Group gap={10} wrap="nowrap">
-                    <SeatMeter screening={s} h={5} style={{ flex: 1 }} />
-                    <Text size="xs" className="num" c={almostFull(s) ? 'dark.0' : 'dark.1'} fw={almostFull(s) ? 700 : 500}>{seats}</Text>
-                  </Group>
-                </>
-              )
-              const label = [`${start}–${end}`, slot.cinema.name, `${t('movie.hall')} ${s.hallName}`, seats,
-                t('movie.from', { price: f.money(s.basePriceCents) })].join(', ')
-              return s.seatsFree === 0 || (now !== null && slot.start <= now)
-                ? <div key={s.id} className="slot-card" data-full>{content}</div>
-                : <Link key={s.id} to={`/screenings/${s.id}`} className="slot-card" aria-label={label}>{content}</Link>
-            })}
-          </SimpleGrid>
-        </Stack>
-      ))}
-    </Stack>
-  )
-}
-
+// the white part is what's still free, the same thing the text under it counts
 function SeatMeter({ screening, ...box }: { screening: ScreeningBrief } & BoxProps) {
+  const free = screening.seatsTotal > 0 ? screening.seatsFree / screening.seatsTotal : 0
   return (
-    <Box className="seat-meter" aria-hidden="true" {...box}>
-      <span style={{ width: `${occupancy(screening) * 100}%` }} />
+    <Box aria-hidden="true" {...box} className={['seat-meter', box.className].filter(Boolean).join(' ')}>
+      <span style={{ width: `${free * 100}%` }} />
     </Box>
   )
 }
 
-function TimelineSkeleton() {
+function SpotlightSkeleton() {
   return (
-    <div className="timeline">
-      <div className="timeline-row timeline-axis"><span /><Skeleton h={12} w="60%" /></div>
-      <div className="timeline-lanes">
-        {['22%', '58%', '38%'].map((left) => (
-          <div key={left} className="timeline-row timeline-lane">
-            <Stack gap={8} justify="center"><Skeleton h={14} w={130} /><Skeleton h={12} w={150} /></Stack>
-            <div className="timeline-track" style={{ height: LANE_PAD * 2 + ROW }}>
-              <Skeleton h={ROW} w="17%" radius={10} style={{ position: 'absolute', top: LANE_PAD, left }} />
-            </div>
-          </div>
-        ))}
-      </div>
+    <div className="spotlight">
+      <Skeleton h={318} radius={18} />
+      <Stack gap={8}>
+        <Skeleton h={12} w={130} mb={4} />
+        {[0, 1, 2].map((i) => <Skeleton key={i} h={64} radius={12} />)}
+      </Stack>
     </div>
-  )
-}
-
-function ListSkeleton() {
-  return (
-    <Stack gap={10}>
-      <Skeleton h={14} w={90} />
-      {[0, 1, 2].map((i) => <Skeleton key={i} h={104} radius={14} />)}
-    </Stack>
   )
 }
 
 function seatsLabel(s: ScreeningBrief, t: TFunction) {
   if (s.seatsFree === 0) return t('schedule.soldOut')
   return almostFull(s) ? t('schedule.left', { count: s.seatsFree }) : t('schedule.free', { count: s.seatsFree })
-}
-
-function audioOf(code: string, t: TFunction) {
-  return t('schedule.audio', { lang: t(`languages.${code}` as 'languages.en', { defaultValue: code.toUpperCase() }) })
-}
-
-function subtitlesOf(codes: string[], t: TFunction) {
-  return codes.length > 0 ? t('schedule.subtitles', { langs: formatLanguages(codes) }) : t('schedule.noSubtitles')
-}
-
-const pad = (n: number) => String(n).padStart(2, '0')
-
-// 24:00 reads better than 00:00 at the end of the day, past midnight it starts over
-function hourLabel(minute: number) {
-  const h = minute / 60
-  return h === 24 ? '24:00' : `${pad(h % 24)}:00`
-}
-
-function clockLabel(minute: number) {
-  return `${pad(Math.floor(minute / 60) % 24)}:${pad(minute % 60)}`
 }

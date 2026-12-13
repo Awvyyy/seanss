@@ -46,13 +46,13 @@ export function AdminMoviesPage() {
       </Group>
       {movies.data.length === 0 ? <EmptyState title={t('admin.noMovies')} /> : (
         <Table.ScrollContainer minWidth={760}>
-          <Table striped highlightOnHover verticalSpacing="xs">
+          <Table striped highlightOnHover verticalSpacing="xs" className="admin-table">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={56} />
                 <Table.Th>{t('admin.movie')}</Table.Th>
                 <Table.Th>{t('admin.genres')}</Table.Th>
-                <Table.Th>{t('admin.durationMin')}</Table.Th>
+                <Table.Th>{t('admin.duration')}</Table.Th>
                 <Table.Th>{t('admin.ageRating')}</Table.Th>
                 <Table.Th>{t('admin.screeningsCount')}</Table.Th>
                 <Table.Th>{t('admin.status')}</Table.Th>

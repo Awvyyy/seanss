@@ -11,6 +11,12 @@ export type Lang = (typeof LANGUAGES)[number]
 // each language named in itself, so you can always find yours
 export const LANGUAGE_NAMES: Record<Lang, string> = { et: 'Eesti', en: 'English', ru: 'Русский' }
 
+// <html lang> follows the ui, so screen readers read english and russian in the right voice.
+// it has to be subscribed before init, the detected language is set during init and never fires again
+i18n.on('languageChanged', () => {
+  document.documentElement.lang = currentLang()
+})
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -31,10 +37,6 @@ i18n
       caches: ['localStorage'],
     },
   })
-
-i18n.on('languageChanged', (lng) => {
-  document.documentElement.lang = lng
-})
 
 export function currentLang(): Lang {
   const lng = i18n.resolvedLanguage ?? 'en'

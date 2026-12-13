@@ -37,11 +37,16 @@ public class AdminBookingController {
 	@GetMapping
 	@Transactional(readOnly = true)
 	public PageDto<BookingView> list(@RequestParam(required = false) BookingStatus status,
+			@RequestParam(defaultValue = "") String q,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, Locale locale) {
 		String lang = Languages.resolve(locale);
 		Instant now = clock.instant();
 		var pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
-		return PageDto.of(bookings.findForAdmin(status, now, pageable), b -> toView(b, lang, now));
+		// "1120" or "#1120" also finds that booking by number, anything else only matches email and ticket code
+		String term = q.trim();
+		String pattern = term.isEmpty() ? null : AdminUserController.likePattern(term);
+		long id = term.matches("#?\\d{1,18}") ? Long.parseLong(term.replace("#", "")) : -1;
+		return PageDto.of(bookings.searchForAdmin(status, pattern, id, now, pageable), b -> toView(b, lang, now));
 	}
 
 	private static BookingView toView(Booking b, String lang, Instant now) {

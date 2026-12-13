@@ -2,7 +2,7 @@ import { ActionIcon, Box, Button, Group, Skeleton, Stack, Text, Title, UnstyledB
 import { useMediaQuery } from '@mantine/hooks'
 import { IconArrowRight, IconPlayerPause, IconPlayerPlay, IconTicket } from '@tabler/icons-react'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -45,6 +45,19 @@ export function Showcase({ movies, date, stale }: { movies: MovieCard[]; date: s
   const [lit, setLit] = useState<number | null>(null)
   if (ready.has(active.id) && lit !== active.id) setLit(active.id)
 
+  // the very first picture is what the page waits on (LCP), so it comes in at once. the slow fade is for slide
+  // changes only. two frames later, so the browser has painted it before the transition is switched back on
+  const [first, setFirst] = useState(true)
+  useEffect(() => {
+    if (lit === null || !first) return
+    let inner = 0
+    const outer = requestAnimationFrame(() => { inner = requestAnimationFrame(() => setFirst(false)) })
+    return () => {
+      cancelAnimationFrame(outer)
+      cancelAnimationFrame(inner)
+    }
+  }, [lit, first])
+
   const onFocus = (e: FocusEvent<HTMLElement>) => setFocused(e.target.matches(':focus-visible'))
   const onBlur = (e: FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
@@ -53,10 +66,11 @@ export function Showcase({ movies, date, stale }: { movies: MovieCard[]; date: s
   return (
     <section className="billboard showcase" aria-roledescription="carousel" aria-label={t('home.featured')}
       style={{ '--film': active.accentColor ?? undefined } as CSSProperties}
-      data-paused={paused || undefined} data-stale={stale || undefined} onFocus={onFocus} onBlur={onBlur}>
-      {movies.map((m) => m.posterUrl && (
+      data-paused={paused || undefined} data-stale={stale || undefined} data-first={first || undefined}
+      onFocus={onFocus} onBlur={onBlur}>
+      {movies.map((m, i) => m.posterUrl && (
         <img key={m.id} className="backdrop" data-active={m.id === lit || undefined} src={m.posterUrl} alt=""
-          aria-hidden="true" onLoad={() => markReady(m.id)}
+          aria-hidden="true" fetchPriority={i === 0 ? 'high' : undefined} onLoad={() => markReady(m.id)}
           ref={(el) => { if (el?.complete && el.naturalWidth > 0) markReady(m.id) }} />
       ))}
 
