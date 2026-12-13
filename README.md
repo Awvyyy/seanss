@@ -6,7 +6,7 @@
 
 **Every screening in Tallinn cinemas in one place, and one way to book them all.**
 
-[seanss.eu](https://seanss.eu) · [How it works](docs/architecture.ru.md) (in Russian) · [Design system](DESIGN.md)
+[seanss.eu](https://seanss.eu) · [How it works](docs/architecture.md) · [Design system](DESIGN.md)
 
 ![Java 25](https://img.shields.io/badge/Java-25-e2232f?style=flat-square&labelColor=1a1a20&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-e2232f?style=flat-square&labelColor=1a1a20&logo=springboot&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-e2232f?style=flat-square&labelColor=1a1a20&logo=react&logoColor=white) ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-e2232f?style=flat-square&labelColor=1a1a20&logo=typescript&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-e2232f?style=flat-square&labelColor=1a1a20&logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Compose-e2232f?style=flat-square&labelColor=1a1a20&logo=docker&logoColor=white) ![ET · EN · RU](https://img.shields.io/badge/UI-ET_·_EN_·_RU-d9a73e?style=flat-square&labelColor=1a1a20)
 
@@ -21,6 +21,10 @@
 School project ("Cinema Project"): one place to see what's on in every Tallinn cinema, pick seats and buy a ticket.
 The films are real (2025–2026 releases, data and posters from [OMDb](https://www.omdbapi.com/));
 the cinemas, showtimes and payments are a demo.
+
+Film metadata comes from [OMDb by Brian Fritz](https://www.omdbapi.com/). OMDb publishes its content under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The README screenshots are from the locally
+seeded demo and include film posters from the catalog.
 
 ## A walk through it
 
@@ -117,7 +121,7 @@ Stop with `Ctrl+C`; `docker compose down -v` also wipes the database.
 
 | What | Value |
 |---|---|
-| Admin | `admin@cinema.local` / `Admin12345` |
+| Local demo admin | `admin@cinema.local` / `Admin12345` |
 | Card that always works (the site itself no longer lists test cards) | `4242 4242 4242 4242`, any future expiry, any CVV |
 | Card that always gets declined | `4000 0000 0000 0002` (or `5100 0000 0000 0016`) |
 
@@ -275,7 +279,7 @@ frontend/
   src/i18n/           et / en / ru dictionaries
   e2e/                Playwright purchase test
   scripts/            source of public/og-image.png (the picture shown when the site is shared) and readme-shots.mjs
-docs/                 how it works (in Russian)
+docs/                 architecture, booking flow, and demo guide
   images/             README pictures, made by frontend/scripts/readme-shots.mjs from the running site
 ```
 

@@ -1345,7 +1345,8 @@ a {
   color: var(--mantine-color-dark-1);
 }
 
-/* one of the other screenings: a row in the time-button material (--raised, --edge, hover = red edge).
+/* one of the other screenings: a glass row, the same material as the day tiles and the cinema switch above it,
+   so the film light reaches the whole block (hover = red edge).
    the cinema column stops at 220px so the seats sit next to it instead of across the row */
 .slot-row {
   display: grid;
@@ -1356,8 +1357,10 @@ a {
   min-height: 64px;
   padding: 10px 18px;
   border-radius: 12px;
-  background: var(--raised);
-  border: 1px solid var(--edge);
+  background: rgb(var(--card-rgb) / 0.42);
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
   color: var(--mantine-color-dark-0);
   text-decoration: none;
   transition: border-color 150ms ease, background-color 150ms ease;
@@ -1366,13 +1369,15 @@ a {
 a.slot-row:hover,
 a.slot-row[data-expanded] {
   border-color: var(--accent);
-  background: var(--raised-2);
+  background: rgb(var(--hover-rgb) / 0.55);
 }
 
 /* sold out: no link, no price, a dashed edge and a grey time. the words stay readable */
 .slot-row[data-closed] {
   background: transparent;
   border-style: dashed;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .slot-row[data-closed] .row-time {

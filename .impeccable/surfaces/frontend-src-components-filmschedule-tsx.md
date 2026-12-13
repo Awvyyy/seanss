@@ -24,6 +24,6 @@ STORY: The visitor reads the big time and how soon it is, sees cinema, hall and 
 
 FIRST VIEWPORT: Under the heading, day tiles and cinema switch: a two-column grid, lead card left (5/12), "More that day" list right (7/12), rows 64px. Phones: the lead card full width on top with a full-width red button, then the rows.
 
-FORM: Spotlight + list ("Ближайший крупно"), position 4 of 7 in the grounded list, dealt card; seed:7a6c29c31ad9899c.
+FORM: Spotlight + list ("Highlight the next screening"), position 4 of 7 in the grounded list, dealt card; seed:7a6c29c31ad9899c.
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

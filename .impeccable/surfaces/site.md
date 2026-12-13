@@ -16,6 +16,6 @@ STORY: The visitor sees tonight's films, scans times under each poster, opens a 
 
 FIRST VIEWPORT: Home opens on a full-width billboard of the most-screened film of the day: poster art as backdrop behind a left-to-right scrim, title, meta, two-line synopsis, its next three showtimes as buttons and a red "Buy ticket". Directly under it the 7-day strip and the filters, then the poster grid starts inside the first laptop viewport.
 
-FORM: Category standard ("The usual", the canon card), seed: none (pinned) — user chose "C · Обычный киносайт" over the rolled "Двухкрасочный плакат" and the pick "День на одной ленте"; references "Apollo Kino, Netflix".
+FORM: Category standard ("The usual", the canon card), seed: none (pinned) — the user chose "C · Standard cinema site" over the rolled "Two-color poster" and the pick "One timeline for the day". References: Apollo Kino and Netflix.
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
