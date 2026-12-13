@@ -1,19 +1,95 @@
-# Seanss — Tallinn cinema showtimes
+<div align="center">
+
+<img src="frontend/public/favicon.svg" width="76" alt="">
+
+# Seanss
+
+**Every screening in Tallinn cinemas in one place, and one way to book them all.**
+
+[seanss.eu](https://seanss.eu) · [How it works](docs/architecture.ru.md) (in Russian) · [Design system](DESIGN.md)
+
+![Java 25](https://img.shields.io/badge/Java-25-e2232f?style=flat-square&labelColor=1a1a20&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-e2232f?style=flat-square&labelColor=1a1a20&logo=springboot&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-e2232f?style=flat-square&labelColor=1a1a20&logo=react&logoColor=white) ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-e2232f?style=flat-square&labelColor=1a1a20&logo=typescript&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-e2232f?style=flat-square&labelColor=1a1a20&logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Compose-e2232f?style=flat-square&labelColor=1a1a20&logo=docker&logoColor=white) ![ET · EN · RU](https://img.shields.io/badge/UI-ET_·_EN_·_RU-d9a73e?style=flat-square&labelColor=1a1a20)
+
+<br>
+
+<img src="docs/images/hero.jpg" alt="Seanss: the film page of Project Hail Mary with its showtimes on a laptop, the same showtimes and the seat map on two phones">
+
+</div>
+
+<br>
 
 School project ("Cinema Project"): one place to see what's on in every Tallinn cinema, pick seats and buy a ticket.
 The films are real (2025–2026 releases, data and posters from [OMDb](https://www.omdbapi.com/));
 the cinemas, showtimes and payments are a demo.
 
-- Catalog of films with filters by date, cinema, genre, audio language, 2D/3D and search
-- Rotating billboard of the day's biggest films; each film tints the page with a color taken from its poster
-- Film page with IMDb rating, director, cast and the schedule grouped by cinema
-- Cinemas page with what each one is showing today
-- Seat map per screening (standard and VIP seats), seats are held for 10 minutes
-- Mock card payment, ticket with a QR code, refund up to 2 hours before the show
-- Sign up / log in (JWT), "My tickets", profile
-- Admin panel: films (with et/en/ru texts, one-click import from OMDb by title or IMDb ID), screenings
-  (overlap check per hall), bookings (read only)
-- UI in Estonian, English and Russian
+## A walk through it
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/home.jpg" alt="Home page with the rotating billboard">
+      <h3>The day's billboard</h3>
+      The biggest films of the day rotate on top, each one tinting the page with a color taken from its poster.
+      Under it the full catalog with filters by date, cinema, genre, audio language, 2D/3D and title.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/schedule.jpg" alt="Showtimes on the film page">
+      <h3>Showtimes that answer "what can I still catch?"</h3>
+      The next screening you can buy is a big card lit by the film; the rest of the day sits beside it as rows with the
+      end time, free seats and price. Started ones fold into one line, a finished day points to the next one.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/seats.jpg" alt="Seat map of a hall with two seats picked">
+      <h3>A seat map that looks like a hall</h3>
+      Curved rows facing a glowing screen, VIP seats in gold, taken ones crossed out. Picked seats are held for
+      10 minutes while you pay.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/checkout.jpg" alt="Payment page with the hold timer and card form">
+      <h3>Checkout with a visible clock</h3>
+      The hold timer stays in view, the order sits next to the card form, and screen readers hear a warning two
+      minutes and one minute before the seats go back on sale. Payments are a mock.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/ticket.jpg" alt="Ticket with a QR code">
+      <h3>A ticket you show at the door</h3>
+      QR code and an 8-character code on a perforated stub, add to calendar, directions, and a refund up to two hours
+      before the screening.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/staff.jpg" alt="Ticket check page with a green Come in verdict">
+      <h3>Ticket check for door staff</h3>
+      Scan with the phone camera or a USB scanner, or type the code. One big verdict: come in, too early,
+      wrong cinema, already used or not valid.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/admin.jpg" alt="Admin panel with the day's screenings">
+      <h3>Admin panel</h3>
+      Films in three languages with one-click import from OMDb, screenings with an overlap check per hall,
+      bookings with search, users and roles.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Also</h3>
+      <ul>
+        <li>Cinemas page with what each one is still showing today</li>
+        <li>Sign up / log in (JWT), "My tickets", profile with a data export and account deletion</li>
+        <li>Estonian, English and Russian, with real plural forms</li>
+        <li>Dark UI built to WCAG AA: keyboard focus, skip link, screen reader names for every control</li>
+        <li>Link previews for chat apps, sitemap and robots.txt for search engines</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+### On a phone
+
+<img src="docs/images/phones.jpg" alt="Four phone screens: the billboard, showtimes, the seat map with the total bar, and a ticket">
 
 ## Stack
 
@@ -92,6 +168,13 @@ cd frontend; $env:E2E_CHANNEL="msedge"; npm run e2e
 `E2E_BASE_URL` points it at another copy of the site. Every run signs up one user, and sign-ups are limited to 10 an hour per
 address (locally everything comes from the Docker gateway), so after many runs in a row restart the backend.
 
+The pictures in this README come from the running Docker copy: `readme-shots.mjs` signs in as the admin, takes the
+screenshots (the ticket, payment and door check get a made-up booking, so nothing is bought) and frames them:
+
+```powershell
+cd frontend; $env:E2E_CHANNEL="msedge"; node scripts/readme-shots.mjs
+```
+
 ## Configuration
 
 Copy `.env.example` to `.env` to override the defaults. Docker Compose reads it, and so does a local
@@ -118,6 +201,9 @@ Swagger is off in prod. Also:
   `$proxy_add_x_forwarded_for`, otherwise the login limits count everyone as one address.
 
 ### Free hosting for seanss.eu
+
+<details>
+<summary>Render + Neon, step by step</summary>
 
 [Render Free](https://render.com/docs/free) runs the site and API together from `Dockerfile.render` in Frankfurt.
 [Neon Free](https://neon.com/docs/introduction/plans) provides persistent PostgreSQL. Render sleeps after 15 minutes
@@ -148,6 +234,8 @@ without requests, so the first visit after a pause can take about a minute.
    [Render DNS instructions](https://render.com/docs/configure-other-dns)
 4. Open `https://seanss.eu` and verify that the catalog loads. Check `/healthz`, `/api/cinemas`, `/sitemap.xml`
    and the redirect from `https://www.seanss.eu`. Run the purchase test with `E2E_BASE_URL=https://seanss.eu`.
+
+</details>
 
 ### Security
 
@@ -186,8 +274,9 @@ frontend/
   src/api/            typed API client
   src/i18n/           et / en / ru dictionaries
   e2e/                Playwright purchase test
-  scripts/            source of public/og-image.png (the picture shown when the site is shared)
+  scripts/            source of public/og-image.png (the picture shown when the site is shared) and readme-shots.mjs
 docs/                 how it works (in Russian)
+  images/             README pictures, made by frontend/scripts/readme-shots.mjs from the running site
 ```
 
 ## API overview

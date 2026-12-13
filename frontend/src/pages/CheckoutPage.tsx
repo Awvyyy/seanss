@@ -154,7 +154,7 @@ export function CheckoutPage() {
             <BookingSummary booking={b} />
             {/* away from Pay and asked first: one stray tap shouldn't throw the seats back */}
             {!expired && (
-              <Button variant="subtle" color="gray" size="compact-sm" mt="md" ml={-8} onClick={askCancel}
+              <Button variant="subtle" color="gray" size="compact-sm" mt="md" ml={-8} style={{ alignSelf: 'flex-start' }} onClick={askCancel}
                 loading={cancel.isPending} disabled={pay.isPending}>
                 {t('checkout.cancelBooking')}
               </Button>
